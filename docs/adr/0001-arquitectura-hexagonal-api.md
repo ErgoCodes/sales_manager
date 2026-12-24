@@ -38,7 +38,7 @@ El módulo `health` es la plantilla de referencia: puerto `DatabaseHealthPort` (
 - `AllExceptionsFilter` traduce todo a `ErrorResponse`. `details` solo lleva `{ path, message }` de errores de validación. Los 5xx devuelven un mensaje genérico y se registran con el request-id; nunca stack, SQL ni objetos internos al cliente.
 - `nestjs-pino` con request-id por petición (`x-request-id` entrante si es seguro, si no un UUID; se devuelve en la respuesta). Los logs de request no incluyen headers, cuerpo ni query string.
 - Swagger UI en `/docs` solo fuera de producción; el contrato público es `packages/contracts/openapi.json`, generado sin abrir puertos (`pnpm openapi:generate`) y determinista.
-- `helmet`, CORS con lista explícita de orígenes desde `CORS_ORIGINS` (se rechaza `*`), límite de cuerpo de 100 kB (parsers como middleware de Nest, después del request-id; sus errores salen con mensajes fijos) y `enableShutdownHooks()`. El `Dockerfile` (multi-stage, `pnpm deploy --legacy --prod`, usuario `node`) deja la imagen sin devDependencies.
+- `helmet`, CORS con lista explícita de orígenes desde `CORS_ORIGINS` (se rechaza `*`), límite de cuerpo de 100 kB (parsers como middleware de Nest, después del request-id; sus errores salen con mensajes fijos) y `enableShutdownHooks()`. El `Dockerfile` (multi-stage, dependencias de producción instaladas desde el lockfile, usuario `node`) deja la imagen sin devDependencies.
 
 ### Versiones
 
