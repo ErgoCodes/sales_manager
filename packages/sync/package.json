@@ -1,0 +1,32 @@
+{
+  "name": "@monaco/sync",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@monaco/contracts": "workspace:*",
+    "@monaco/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@monaco/eslint-config": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.0",
+    "eslint": "^9.25.0",
+    "fast-check": "^5.0.1",
+    "typescript": "~5.9.2",
+    "vitest": "^5.1.0"
+  }
+}
