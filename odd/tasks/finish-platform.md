@@ -17,11 +17,11 @@ Tests: Vitest (`web`, `api`, `packages/*`), Jest (`mobile`), Testcontainers (`ap
 | ID | Specs | Route | Status | Commit |
 | --- | --- | --- | --- | --- |
 | T0 | S1 | inline | done: red CI causes fixed, branches merged | a25443c, 9bc4484, d56e29c, 05d8776 |
-| T1 | S3 | inline | in progress | |
-| T2 | S1 | inline | pending: SP4 repo-side deploy (T11) and E2E/docs (T12) | |
-| T3 | S1 | inline | pending: SP5 | |
-| T4 | S2 | inline | pending: security and efficiency pass | |
-| T5 | S5 | inline | pending: artifact | |
+| T1 | S3, S6 | inline | done | bda8cc4, 94b4878 |
+| T2 | S1 | inline | done in the repository; the deploy itself needs the accounts of the owner | 46c9c2f, 36ff4fd |
+| T3 | S1 | inline | done (cuts listed in ADR 0009); not tried on a phone | 0d733e5..6d8e756, 8edef42 |
+| T4 | S2, S4 | inline | done; no skill installed | 60e9163, 36ff4fd |
+| T5 | S5 | inline | done: private artifact "Sales Manager por dentro" | |
 
 ## Log
 
@@ -29,3 +29,7 @@ Tests: Vitest (`web`, `api`, `packages/*`), Jest (`mobile`), Testcontainers (`ap
 - L2 (2026-12-23): baseline after merging `feat/web-ui-polish`: web vitest 410/410.
 - L3 (2026-12-23): mc2ui sources read with the owner's signed-in session. Components built on `motion` are ported to CSS (no new dependency, no inline styles in the server HTML). The count-up animation and the client-side sorting are left out on purpose: figures are read many times a day, and sorting one page of a cursor-paginated list would be misleading.
 - L4 (2026-12-23, user): "Por dios cambia de una vez el nombre. no se LLama mercado monaco la aplicacion se llama sales manager". Every visible use of the name is now "Sales Manager" (web, API docs, mobile launcher name, backup file name, device label). Kept on purpose: "Mercado Mónaco" where the docs mean the client or a Notion page title, and internal identifiers nobody sees (`@monaco/*` packages, `monaco_*` database roles, JWT issuer, storage keys and the Android/iOS ids: changing those would sign users out or install a second app).
+- L5 (2026-12-24): dependency update. Production audit 75 -> 5 advisories: `xlsx` twice (mobile only writes files; npm has no fixed version), `zod` 3 (local mobile forms) and `minimatch` twice (build tooling).
+- L6 (2026-12-24): the API image ignored the lockfile (`pnpm deploy --legacy`): 23 packages differed from the tested ones. It now installs from the lockfile and prunes with `infra/docker/prune-unreachable.mjs`. Both images together pass the smoke test, 7/7.
+- L7 (2026-12-24): looking at the running mobile app found three defects no test covered: colours lost since Tailwind 4, the title under the sync badge, and every product marked stagnant after linking. Fixed in 8edef42, with tests for the colours and the marks.
+- L8 (2026-12-24): final results. API 775, API integration 363 (2 skipped), web 427, mobile 259, contracts 122, domain 100, sync 33, Playwright 15/15. Not run: a physical phone, the GitHub workflows, a real deploy.
