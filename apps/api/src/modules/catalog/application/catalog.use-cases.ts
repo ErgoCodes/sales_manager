@@ -58,7 +58,7 @@ function toPricedProduct(record: ProductPriceRecord, showCosts: boolean): Produc
 }
 
 /** The unit and category lists live in `@monaco/domain`; the contract only bounds their length. */
-function assertCatalogValues(values: { unitOfMeasure?: string; category?: string | null }): void {
+export function assertCatalogValues(values: { unitOfMeasure?: string; category?: string | null }): void {
   if (values.unitOfMeasure !== undefined && !isUnitOfMeasure(values.unitOfMeasure)) {
     throw new InvalidCatalogValue('unitOfMeasure', 'Unknown unit of measure');
   }

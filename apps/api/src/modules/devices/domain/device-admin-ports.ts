@@ -10,6 +10,9 @@ export interface DeviceRecord {
   readonly createdAt: Date;
   readonly lastSeenAt: Date | null;
   readonly revokedAt: Date | null;
+  /** Last pull of a linked register (SP5) and what it still had to push then. */
+  readonly lastSyncAt: Date | null;
+  readonly pendingOperations: number | null;
 }
 
 export interface DeviceAdminRepository {

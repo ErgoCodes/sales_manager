@@ -1400,6 +1400,175 @@
         ]
       }
     },
+    "/sync/push": {
+      "post": {
+        "operationId": "syncPush",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncPushRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One result per operation, in the same order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPushResponse_Output"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (see ErrorResponse.code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply a batch of operations a register recorded offline, in order; one result per operation",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/sync/pull": {
+      "get": {
+        "operationId": "syncPull",
+        "parameters": [
+          {
+            "name": "locationId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "name": "pending",
+            "required": false,
+            "in": "query",
+            "description": "Operations the register still has to push; shown in the devices page",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,9}$"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "ETag of the last snapshot",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The snapshot; its ETag comes in the header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPullResponse_Output"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Nothing changed since that ETag"
+          },
+          "default": {
+            "description": "Error (see ErrorResponse.code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Catalog, prices and stock of a location, with a renewed permission lease",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/sync/onboarding": {
+      "post": {
+        "operationId": "syncOnboarding",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was imported; `created: false` for an idempotent retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingResponse_Output"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (see ErrorResponse.code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import the catalog and opening stock of a single register into an empty business",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
     "/reports/summary": {
       "get": {
         "description": "Local days of the tenant time zone; without from/to, today. Cut at the database now(); reversed documents never count. Amounts per currency, never converted. With locationId: reports:view there (403 otherwise; 404 for a location of another tenant). Without it: every active location where the actor has reports:view. Or reports:view_own on the location (locationId required): only the actor's sales, scope 'own', profit, margin and losses null. reports:view is a financial permission: it sees profit, margin, valued losses and inventory value.",
@@ -4275,6 +4444,1222 @@
         ],
         "additionalProperties": false
       },
+      "SyncOperation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "schemaVersion": {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              "dependsOn": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "Previous operation on the same ticket or movement"
+              },
+              "authorUserId": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Who did it on the register",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "adopted": {
+                "type": "boolean",
+                "description": "The session's user takes over someone else's operation, with their own permissions"
+              },
+              "locationId": {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "leaseId": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "`jti` of the permission lease in force when it was done"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sale.record"
+                ]
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "occurredAt": {
+                    "description": "Business instant reported by the register; the server clamps future ones",
+                    "$ref": "#/components/schemas/IsoDateTime"
+                  },
+                  "lines": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/SaleLineInput"
+                    }
+                  }
+                },
+                "required": [
+                  "occurredAt",
+                  "lines"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "schemaVersion",
+              "dependsOn",
+              "authorUserId",
+              "adopted",
+              "locationId",
+              "leaseId",
+              "type",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "schemaVersion": {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              "dependsOn": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "Previous operation on the same ticket or movement"
+              },
+              "authorUserId": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Who did it on the register",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "adopted": {
+                "type": "boolean",
+                "description": "The session's user takes over someone else's operation, with their own permissions"
+              },
+              "locationId": {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "leaseId": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "`jti` of the permission lease in force when it was done"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sale.void"
+                ]
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "saleId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                },
+                "required": [
+                  "saleId"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "schemaVersion",
+              "dependsOn",
+              "authorUserId",
+              "adopted",
+              "locationId",
+              "leaseId",
+              "type",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "schemaVersion": {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              "dependsOn": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "Previous operation on the same ticket or movement"
+              },
+              "authorUserId": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Who did it on the register",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "adopted": {
+                "type": "boolean",
+                "description": "The session's user takes over someone else's operation, with their own permissions"
+              },
+              "locationId": {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "leaseId": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "`jti` of the permission lease in force when it was done"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sale.correct"
+                ]
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "saleId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "reversalId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "occurredAt": {
+                    "description": "Business instant reported by the register; the server clamps future ones",
+                    "$ref": "#/components/schemas/IsoDateTime"
+                  },
+                  "lines": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/SaleLineInput"
+                    }
+                  }
+                },
+                "required": [
+                  "saleId",
+                  "reversalId",
+                  "occurredAt",
+                  "lines"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "schemaVersion",
+              "dependsOn",
+              "authorUserId",
+              "adopted",
+              "locationId",
+              "leaseId",
+              "type",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "schemaVersion": {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              "dependsOn": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "Previous operation on the same ticket or movement"
+              },
+              "authorUserId": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Who did it on the register",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "adopted": {
+                "type": "boolean",
+                "description": "The session's user takes over someone else's operation, with their own permissions"
+              },
+              "locationId": {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "leaseId": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "`jti` of the permission lease in force when it was done"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "inventory.record"
+                ]
+              },
+              "payload": {
+                "$ref": "#/components/schemas/SyncMovement"
+              }
+            },
+            "required": [
+              "id",
+              "schemaVersion",
+              "dependsOn",
+              "authorUserId",
+              "adopted",
+              "locationId",
+              "leaseId",
+              "type",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "schemaVersion": {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              "dependsOn": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "Previous operation on the same ticket or movement"
+              },
+              "authorUserId": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Who did it on the register",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "adopted": {
+                "type": "boolean",
+                "description": "The session's user takes over someone else's operation, with their own permissions"
+              },
+              "locationId": {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "leaseId": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "`jti` of the permission lease in force when it was done"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "inventory.reverse"
+                ]
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "documentId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                },
+                "required": [
+                  "documentId"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "schemaVersion",
+              "dependsOn",
+              "authorUserId",
+              "adopted",
+              "locationId",
+              "leaseId",
+              "type",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "schemaVersion": {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              "dependsOn": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "Previous operation on the same ticket or movement"
+              },
+              "authorUserId": {
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Who did it on the register",
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "adopted": {
+                "type": "boolean",
+                "description": "The session's user takes over someone else's operation, with their own permissions"
+              },
+              "locationId": {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "leaseId": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Uuid"
+                  }
+                ],
+                "nullable": true,
+                "description": "`jti` of the permission lease in force when it was done"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "inventory.correct"
+                ]
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "documentId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "reversalId": {
+                    "$ref": "#/components/schemas/Uuid"
+                  },
+                  "movement": {
+                    "$ref": "#/components/schemas/SyncMovement"
+                  }
+                },
+                "required": [
+                  "documentId",
+                  "reversalId",
+                  "movement"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "schemaVersion",
+              "dependsOn",
+              "authorUserId",
+              "adopted",
+              "locationId",
+              "leaseId",
+              "type",
+              "payload"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "SaleLineInput": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/Quantity"
+          },
+          "unitPrice": {
+            "description": "Applied unit price, discount already included",
+            "$ref": "#/components/schemas/Money"
+          },
+          "discountPercent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Only records the discount given; it is not applied again"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "transfer"
+            ]
+          },
+          "isCostSale": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "productId",
+          "quantity",
+          "unitPrice",
+          "discountPercent",
+          "paymentMethod",
+          "isCostSale"
+        ],
+        "additionalProperties": false
+      },
+      "SyncMovement": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "entry"
+                ]
+              },
+              "occurredAt": {
+                "description": "Business instant reported by the register; the server clamps future ones",
+                "$ref": "#/components/schemas/IsoDateTime"
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "productId": {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "quantity": {
+                "$ref": "#/components/schemas/Quantity"
+              },
+              "unitCost": {
+                "$ref": "#/components/schemas/Money"
+              }
+            },
+            "required": [
+              "kind",
+              "occurredAt",
+              "productId",
+              "quantity",
+              "unitCost"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "exit"
+                ]
+              },
+              "occurredAt": {
+                "description": "Business instant reported by the register; the server clamps future ones",
+                "$ref": "#/components/schemas/IsoDateTime"
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "reason": {
+                "$ref": "#/components/schemas/ExitReason"
+              },
+              "productId": {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "quantity": {
+                "$ref": "#/components/schemas/Quantity"
+              }
+            },
+            "required": [
+              "kind",
+              "occurredAt",
+              "reason",
+              "productId",
+              "quantity"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "adjustment"
+                ]
+              },
+              "occurredAt": {
+                "description": "Business instant reported by the register; the server clamps future ones",
+                "$ref": "#/components/schemas/IsoDateTime"
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "productId": {
+                "$ref": "#/components/schemas/Uuid"
+              },
+              "quantityDelta": {
+                "$ref": "#/components/schemas/SignedQuantity"
+              }
+            },
+            "required": [
+              "kind",
+              "occurredAt",
+              "productId",
+              "quantityDelta"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "SyncPushRequest": {
+        "type": "object",
+        "properties": {
+          "leases": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8192
+            },
+            "description": "Signed leases the operations refer to by `leaseId`"
+          },
+          "ops": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncOperation"
+            }
+          }
+        },
+        "required": [
+          "leases",
+          "ops"
+        ],
+        "additionalProperties": false
+      },
+      "SyncOperationResult_Output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid_Output"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "duplicate",
+              "rejected",
+              "not_processed"
+            ],
+            "description": "duplicate: already applied with the same content. not_processed: retry it later, in order"
+          },
+          "appliedAt": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IsoDateTime_Output"
+              }
+            ],
+            "nullable": true,
+            "description": "Server time of the write; compare it with `asOf` of the pull"
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncRejectionCode_Output"
+              }
+            ],
+            "nullable": true
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleSyncFlag_Output"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "appliedAt",
+          "code",
+          "flags"
+        ],
+        "additionalProperties": false
+      },
+      "SyncRejectionCode_Output": {
+        "type": "string",
+        "enum": [
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "ARCHIVED",
+          "INSUFFICIENT_STOCK",
+          "ALREADY_REVERSED",
+          "IDEMPOTENCY_CONFLICT",
+          "CURRENCY_MISMATCH",
+          "LEASE_INVALID",
+          "DEPENDENCY_REJECTED",
+          "VALIDATION_FAILED"
+        ]
+      },
+      "SaleSyncFlag_Output": {
+        "type": "string",
+        "enum": [
+          "stock_shortfall",
+          "clock_adjusted",
+          "authorized_by_lease",
+          "adopted"
+        ]
+      },
+      "SyncPushResponse_Output": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncOperationResult_Output"
+            },
+            "description": "One per operation, in the same order"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "additionalProperties": false
+      },
+      "SyncProduct_Output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid_Output"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unitOfMeasure": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "CUP",
+              "USD",
+              "MLC"
+            ]
+          },
+          "lowStockThreshold": {
+            "type": "number",
+            "nullable": true
+          },
+          "expirationDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "archivedAt": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IsoDateTime_Output"
+              }
+            ],
+            "nullable": true
+          },
+          "cashPrice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money_Output"
+              }
+            ],
+            "nullable": true,
+            "description": "Effective price in the location"
+          },
+          "transferPrice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money_Output"
+              }
+            ],
+            "nullable": true
+          },
+          "costPrice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money_Output"
+              }
+            ],
+            "nullable": true,
+            "description": "Null without catalog:write or inventory:write in the location, or when unset"
+          },
+          "averageCost": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AverageCost_Output"
+              }
+            ],
+            "nullable": true,
+            "description": "Null without catalog:write or inventory:write in the location, or when unset"
+          },
+          "stock": {
+            "type": "number",
+            "description": "Negative when synced sales oversold it"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "unitOfMeasure",
+          "category",
+          "currency",
+          "lowStockThreshold",
+          "expirationDate",
+          "archivedAt",
+          "cashPrice",
+          "transferPrice",
+          "costPrice",
+          "averageCost",
+          "stock"
+        ],
+        "additionalProperties": false
+      },
+      "PermissionLease_Output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid_Output"
+          },
+          "token": {
+            "type": "string",
+            "description": "JWT `perm-lease+jwt`: never a bearer token"
+          },
+          "expiresAt": {
+            "$ref": "#/components/schemas/IsoDateTime_Output"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "tenant:manage",
+                "locations:manage",
+                "users:manage",
+                "roles:manage",
+                "devices:manage",
+                "audit:view",
+                "catalog:view",
+                "catalog:write",
+                "inventory:view",
+                "inventory:write",
+                "inventory:transfer",
+                "sales:create",
+                "sales:void",
+                "reports:view",
+                "reports:view_own",
+                "cash:close"
+              ]
+            },
+            "description": "Effective permissions in the location"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "expiresAt",
+          "permissions"
+        ],
+        "additionalProperties": false
+      },
+      "SyncPullResponse_Output": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "description": "Server time of the snapshot",
+            "$ref": "#/components/schemas/IsoDateTime_Output"
+          },
+          "tenant": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/Uuid_Output"
+              },
+              "name": {
+                "type": "string"
+              },
+              "timeZone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "timeZone"
+            ],
+            "additionalProperties": false
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/Uuid_Output"
+              },
+              "name": {
+                "type": "string"
+              },
+              "archivedAt": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/IsoDateTime_Output"
+                  }
+                ],
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "archivedAt"
+            ],
+            "additionalProperties": false
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncProduct_Output"
+            },
+            "description": "The whole catalog, archived products included"
+          },
+          "reversedDocuments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Uuid_Output"
+            },
+            "description": "Documents of the location reversed in the last 30 days"
+          },
+          "permissionLease": {
+            "$ref": "#/components/schemas/PermissionLease_Output"
+          }
+        },
+        "required": [
+          "asOf",
+          "tenant",
+          "location",
+          "products",
+          "reversedDocuments",
+          "permissionLease"
+        ],
+        "additionalProperties": false
+      },
+      "OnboardingProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "allOf": [
+              {
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              {
+                "pattern": "^[0-9a-f-]+$"
+              }
+            ],
+            "description": "Local id: the register keeps it",
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "unitOfMeasure": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "nullable": true
+          },
+          "costPrice": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "cashPrice": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "transferPrice": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "lowStockThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 99999999999.999,
+            "nullable": true
+          },
+          "expirationDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "nullable": true
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "openingStock": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [
+                  0
+                ]
+              },
+              {
+                "$ref": "#/components/schemas/Quantity"
+              }
+            ]
+          },
+          "openingUnitCost": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Unit cost of the opening entry"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "unitOfMeasure",
+          "category",
+          "costPrice",
+          "cashPrice",
+          "transferPrice",
+          "lowStockThreshold",
+          "expirationDate",
+          "archived",
+          "openingStock",
+          "openingUnitCost"
+        ],
+        "additionalProperties": false
+      },
+      "OnboardingRequest": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "CUP",
+              "USD",
+              "MLC"
+            ],
+            "description": "Currency of every amount: the register has only one"
+          },
+          "products": {
+            "minItems": 1,
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnboardingProduct"
+            }
+          }
+        },
+        "required": [
+          "locationId",
+          "currency",
+          "products"
+        ],
+        "additionalProperties": false
+      },
+      "OnboardingResponse_Output": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "openingEntries": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "created": {
+            "type": "boolean",
+            "description": "False for an idempotent retry"
+          }
+        },
+        "required": [
+          "products",
+          "openingEntries",
+          "created"
+        ],
+        "additionalProperties": false
+      },
       "ReportScope_Output": {
         "type": "string",
         "enum": [
@@ -5365,6 +6750,22 @@
             ],
             "nullable": true
           },
+          "lastSyncAt": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IsoDateTime_Output"
+              }
+            ],
+            "nullable": true,
+            "description": "Last pull of a linked register"
+          },
+          "pendingOperations": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Operations the register still had to push at its last sync",
+            "nullable": true
+          },
           "current": {
             "type": "boolean",
             "description": "True for the device that made the request"
@@ -5378,6 +6779,8 @@
           "createdAt",
           "lastSeenAt",
           "revokedAt",
+          "lastSyncAt",
+          "pendingOperations",
           "current"
         ],
         "additionalProperties": false
@@ -5496,7 +6899,13 @@
           "inventory_adjustment_recorded",
           "inventory_transfer_recorded",
           "inventory_document_reversed",
-          "sale_recorded"
+          "sale_recorded",
+          "sale_voided",
+          "sale_corrected",
+          "sale_stock_shortfall",
+          "sale_accepted_under_stale_permission",
+          "sync_operation_adopted",
+          "sync_onboarding_completed"
         ]
       },
       "PaginatedAuditEvents_Output": {

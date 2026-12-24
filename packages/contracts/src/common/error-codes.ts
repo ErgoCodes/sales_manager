@@ -15,3 +15,7 @@ export type InventoryErrorCode = (typeof INVENTORY_ERROR_CODES)[number];
  */
 export const DEMO_ERROR_CODES = ['DEMO_READ_ONLY'] as const;
 export type DemoErrorCode = (typeof DEMO_ERROR_CODES)[number];
+
+/** SP5: `POST /sync/onboarding` on a tenant or location that already has data (409). */
+export const SYNC_ERROR_CODES = ['ONBOARDING_NOT_EMPTY'] as const;
+export type SyncErrorCode = (typeof SYNC_ERROR_CODES)[number];

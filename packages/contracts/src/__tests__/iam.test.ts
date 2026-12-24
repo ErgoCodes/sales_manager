@@ -306,6 +306,8 @@ describe('devices and audit', () => {
       lastSeenAt: null,
       revokedAt: NOW,
       current: true,
+      lastSyncAt: null,
+      pendingOperations: null,
     };
     ok(Device, device);
     bad(Device, { ...device, platform: 'tv' });

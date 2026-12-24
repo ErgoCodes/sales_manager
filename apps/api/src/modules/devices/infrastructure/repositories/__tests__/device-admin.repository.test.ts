@@ -4,8 +4,8 @@ import { encodeCursor } from '../../../../iam/infrastructure/pagination';
 import { fakeTx, ID, NOW, NOW_TEXT } from '../../../../iam/infrastructure/__tests__/fake-tx';
 import { DeviceAdminRepositoryImpl } from '../device-admin.repository';
 
-const row = { id: ID, userId: 'u', label: 'Chrome', platform: 'web', createdAt: NOW_TEXT, lastSeenAt: null, revokedAt: NOW_TEXT };
-const record = { ...row, createdAt: new Date(NOW_TEXT), revokedAt: new Date(NOW_TEXT) };
+const row = { id: ID, userId: 'u', label: 'Chrome', platform: 'web', createdAt: NOW_TEXT, lastSeenAt: null, revokedAt: NOW_TEXT, lastSyncAt: NOW_TEXT, pendingOperations: 3 };
+const record = { ...row, createdAt: new Date(NOW_TEXT), revokedAt: new Date(NOW_TEXT), lastSyncAt: new Date(NOW_TEXT) };
 
 describe('DeviceAdminRepositoryImpl', () => {
   it("lists a user's devices newest first, finds and revokes once", async () => {

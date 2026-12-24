@@ -91,14 +91,19 @@ export function movementDelta(kind: InventoryMovementKind, quantity: number): nu
 
 /**
  * Applies deltas in order to the current stock of one (location, product) pair and
- * returns the resulting stock. No prefix may go below zero.
+ * returns the resulting stock. No movement that takes stock out may leave it below zero.
+ * The pair can already be negative (a synced sale oversold it, ADR 0006): what adds stock
+ * is always accepted, because it is how the shortage gets fixed.
  */
 export function assertStockNotNegative(current: number, deltas: readonly number[]): number {
   let running = toThousandths(current);
-  if (running < 0) throw new InsufficientStockError(0, fromThousandths(-running));
   for (const delta of deltas) {
-    const next = running + toThousandths(delta);
-    if (next < 0) throw new InsufficientStockError(fromThousandths(running), fromThousandths(-next));
+    const step = toThousandths(delta);
+    const next = running + step;
+    if (step < 0 && next < 0) {
+      const available = Math.max(running, 0);
+      throw new InsufficientStockError(fromThousandths(available), fromThousandths(-step - available));
+    }
     running = next;
   }
   return fromThousandths(running);

@@ -393,6 +393,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sync/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply a batch of operations a register recorded offline, in order; one result per operation */
+        post: operations["syncPush"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sync/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog, prices and stock of a location, with a renewed permission lease */
+        get: operations["syncPull"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sync/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import the catalog and opening stock of a single register into an empty business */
+        post: operations["syncOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/summary": {
         parameters: {
             query?: never;
@@ -1111,6 +1162,269 @@ export interface components {
             /** @description Null when there are no more pages */
             nextCursor: string | null;
         };
+        SyncOperation: {
+            /** @description Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key */
+            id: components["schemas"]["Uuid"];
+            /** @enum {number} */
+            schemaVersion: 1;
+            /** @description Previous operation on the same ticket or movement */
+            dependsOn: components["schemas"]["Uuid"] | null;
+            /** @description Who did it on the register */
+            authorUserId: components["schemas"]["Uuid"];
+            /** @description The session's user takes over someone else's operation, with their own permissions */
+            adopted: boolean;
+            locationId: components["schemas"]["Uuid"];
+            /** @description `jti` of the permission lease in force when it was done */
+            leaseId: components["schemas"]["Uuid"] | null;
+            /** @enum {string} */
+            type: "sale.record";
+            payload: {
+                /** @description Business instant reported by the register; the server clamps future ones */
+                occurredAt: components["schemas"]["IsoDateTime"];
+                lines: components["schemas"]["SaleLineInput"][];
+            };
+        } | {
+            /** @description Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key */
+            id: components["schemas"]["Uuid"];
+            /** @enum {number} */
+            schemaVersion: 1;
+            /** @description Previous operation on the same ticket or movement */
+            dependsOn: components["schemas"]["Uuid"] | null;
+            /** @description Who did it on the register */
+            authorUserId: components["schemas"]["Uuid"];
+            /** @description The session's user takes over someone else's operation, with their own permissions */
+            adopted: boolean;
+            locationId: components["schemas"]["Uuid"];
+            /** @description `jti` of the permission lease in force when it was done */
+            leaseId: components["schemas"]["Uuid"] | null;
+            /** @enum {string} */
+            type: "sale.void";
+            payload: {
+                saleId: components["schemas"]["Uuid"];
+            };
+        } | {
+            /** @description Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key */
+            id: components["schemas"]["Uuid"];
+            /** @enum {number} */
+            schemaVersion: 1;
+            /** @description Previous operation on the same ticket or movement */
+            dependsOn: components["schemas"]["Uuid"] | null;
+            /** @description Who did it on the register */
+            authorUserId: components["schemas"]["Uuid"];
+            /** @description The session's user takes over someone else's operation, with their own permissions */
+            adopted: boolean;
+            locationId: components["schemas"]["Uuid"];
+            /** @description `jti` of the permission lease in force when it was done */
+            leaseId: components["schemas"]["Uuid"] | null;
+            /** @enum {string} */
+            type: "sale.correct";
+            payload: {
+                saleId: components["schemas"]["Uuid"];
+                reversalId: components["schemas"]["Uuid"];
+                /** @description Business instant reported by the register; the server clamps future ones */
+                occurredAt: components["schemas"]["IsoDateTime"];
+                lines: components["schemas"]["SaleLineInput"][];
+            };
+        } | {
+            /** @description Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key */
+            id: components["schemas"]["Uuid"];
+            /** @enum {number} */
+            schemaVersion: 1;
+            /** @description Previous operation on the same ticket or movement */
+            dependsOn: components["schemas"]["Uuid"] | null;
+            /** @description Who did it on the register */
+            authorUserId: components["schemas"]["Uuid"];
+            /** @description The session's user takes over someone else's operation, with their own permissions */
+            adopted: boolean;
+            locationId: components["schemas"]["Uuid"];
+            /** @description `jti` of the permission lease in force when it was done */
+            leaseId: components["schemas"]["Uuid"] | null;
+            /** @enum {string} */
+            type: "inventory.record";
+            payload: components["schemas"]["SyncMovement"];
+        } | {
+            /** @description Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key */
+            id: components["schemas"]["Uuid"];
+            /** @enum {number} */
+            schemaVersion: 1;
+            /** @description Previous operation on the same ticket or movement */
+            dependsOn: components["schemas"]["Uuid"] | null;
+            /** @description Who did it on the register */
+            authorUserId: components["schemas"]["Uuid"];
+            /** @description The session's user takes over someone else's operation, with their own permissions */
+            adopted: boolean;
+            locationId: components["schemas"]["Uuid"];
+            /** @description `jti` of the permission lease in force when it was done */
+            leaseId: components["schemas"]["Uuid"] | null;
+            /** @enum {string} */
+            type: "inventory.reverse";
+            payload: {
+                documentId: components["schemas"]["Uuid"];
+            };
+        } | {
+            /** @description Id of the document it creates (the reversal, for sale.void and inventory.reverse) and idempotency key */
+            id: components["schemas"]["Uuid"];
+            /** @enum {number} */
+            schemaVersion: 1;
+            /** @description Previous operation on the same ticket or movement */
+            dependsOn: components["schemas"]["Uuid"] | null;
+            /** @description Who did it on the register */
+            authorUserId: components["schemas"]["Uuid"];
+            /** @description The session's user takes over someone else's operation, with their own permissions */
+            adopted: boolean;
+            locationId: components["schemas"]["Uuid"];
+            /** @description `jti` of the permission lease in force when it was done */
+            leaseId: components["schemas"]["Uuid"] | null;
+            /** @enum {string} */
+            type: "inventory.correct";
+            payload: {
+                documentId: components["schemas"]["Uuid"];
+                reversalId: components["schemas"]["Uuid"];
+                movement: components["schemas"]["SyncMovement"];
+            };
+        };
+        SaleLineInput: {
+            productId: components["schemas"]["Uuid"];
+            quantity: components["schemas"]["Quantity"];
+            /** @description Applied unit price, discount already included */
+            unitPrice: components["schemas"]["Money"];
+            /** @description Only records the discount given; it is not applied again */
+            discountPercent: number;
+            /** @enum {string} */
+            paymentMethod: "cash" | "transfer";
+            isCostSale: boolean;
+        };
+        SyncMovement: {
+            /** @enum {string} */
+            kind: "entry";
+            /** @description Business instant reported by the register; the server clamps future ones */
+            occurredAt: components["schemas"]["IsoDateTime"];
+            notes?: string;
+            productId: components["schemas"]["Uuid"];
+            quantity: components["schemas"]["Quantity"];
+            unitCost: components["schemas"]["Money"];
+        } | {
+            /** @enum {string} */
+            kind: "exit";
+            /** @description Business instant reported by the register; the server clamps future ones */
+            occurredAt: components["schemas"]["IsoDateTime"];
+            notes?: string;
+            reason: components["schemas"]["ExitReason"];
+            productId: components["schemas"]["Uuid"];
+            quantity: components["schemas"]["Quantity"];
+        } | {
+            /** @enum {string} */
+            kind: "adjustment";
+            /** @description Business instant reported by the register; the server clamps future ones */
+            occurredAt: components["schemas"]["IsoDateTime"];
+            notes?: string;
+            productId: components["schemas"]["Uuid"];
+            quantityDelta: components["schemas"]["SignedQuantity"];
+        };
+        SyncPushRequest: {
+            /** @description Signed leases the operations refer to by `leaseId` */
+            leases: string[];
+            ops: components["schemas"]["SyncOperation"][];
+        };
+        SyncOperationResult_Output: {
+            id: components["schemas"]["Uuid_Output"];
+            /**
+             * @description duplicate: already applied with the same content. not_processed: retry it later, in order
+             * @enum {string}
+             */
+            status: "applied" | "duplicate" | "rejected" | "not_processed";
+            /** @description Server time of the write; compare it with `asOf` of the pull */
+            appliedAt: components["schemas"]["IsoDateTime_Output"] | null;
+            code: components["schemas"]["SyncRejectionCode_Output"] | null;
+            flags: components["schemas"]["SaleSyncFlag_Output"][];
+        };
+        /** @enum {string} */
+        SyncRejectionCode_Output: "FORBIDDEN" | "NOT_FOUND" | "ARCHIVED" | "INSUFFICIENT_STOCK" | "ALREADY_REVERSED" | "IDEMPOTENCY_CONFLICT" | "CURRENCY_MISMATCH" | "LEASE_INVALID" | "DEPENDENCY_REJECTED" | "VALIDATION_FAILED";
+        /** @enum {string} */
+        SaleSyncFlag_Output: "stock_shortfall" | "clock_adjusted" | "authorized_by_lease" | "adopted";
+        SyncPushResponse_Output: {
+            /** @description One per operation, in the same order */
+            results: components["schemas"]["SyncOperationResult_Output"][];
+        };
+        SyncProduct_Output: {
+            id: components["schemas"]["Uuid_Output"];
+            name: string;
+            unitOfMeasure: string;
+            category: string | null;
+            /** @enum {string} */
+            currency: "CUP" | "USD" | "MLC";
+            lowStockThreshold: number | null;
+            expirationDate: string | null;
+            archivedAt: components["schemas"]["IsoDateTime_Output"] | null;
+            /** @description Effective price in the location */
+            cashPrice: components["schemas"]["Money_Output"] | null;
+            transferPrice: components["schemas"]["Money_Output"] | null;
+            /** @description Null without catalog:write or inventory:write in the location, or when unset */
+            costPrice: components["schemas"]["Money_Output"] | null;
+            /** @description Null without catalog:write or inventory:write in the location, or when unset */
+            averageCost: components["schemas"]["AverageCost_Output"] | null;
+            /** @description Negative when synced sales oversold it */
+            stock: number;
+        };
+        PermissionLease_Output: {
+            id: components["schemas"]["Uuid_Output"];
+            /** @description JWT `perm-lease+jwt`: never a bearer token */
+            token: string;
+            expiresAt: components["schemas"]["IsoDateTime_Output"];
+            /** @description Effective permissions in the location */
+            permissions: ("tenant:manage" | "locations:manage" | "users:manage" | "roles:manage" | "devices:manage" | "audit:view" | "catalog:view" | "catalog:write" | "inventory:view" | "inventory:write" | "inventory:transfer" | "sales:create" | "sales:void" | "reports:view" | "reports:view_own" | "cash:close")[];
+        };
+        SyncPullResponse_Output: {
+            /** @description Server time of the snapshot */
+            asOf: components["schemas"]["IsoDateTime_Output"];
+            tenant: {
+                id: components["schemas"]["Uuid_Output"];
+                name: string;
+                timeZone: string;
+            };
+            location: {
+                id: components["schemas"]["Uuid_Output"];
+                name: string;
+                archivedAt: components["schemas"]["IsoDateTime_Output"] | null;
+            };
+            /** @description The whole catalog, archived products included */
+            products: components["schemas"]["SyncProduct_Output"][];
+            /** @description Documents of the location reversed in the last 30 days */
+            reversedDocuments: components["schemas"]["Uuid_Output"][];
+            permissionLease: components["schemas"]["PermissionLease_Output"];
+        };
+        OnboardingProduct: {
+            /** @description Local id: the register keeps it */
+            id: components["schemas"]["Uuid"];
+            name: string;
+            unitOfMeasure: string;
+            category: string | null;
+            costPrice: number | null;
+            cashPrice: number | null;
+            transferPrice: number | null;
+            lowStockThreshold: number | null;
+            /** Format: date */
+            expirationDate: string | null;
+            archived: boolean;
+            openingStock: 0 | components["schemas"]["Quantity"];
+            /** @description Unit cost of the opening entry */
+            openingUnitCost: number;
+        };
+        OnboardingRequest: {
+            locationId: components["schemas"]["Uuid"];
+            /**
+             * @description Currency of every amount: the register has only one
+             * @enum {string}
+             */
+            currency: "CUP" | "USD" | "MLC";
+            products: components["schemas"]["OnboardingProduct"][];
+        };
+        OnboardingResponse_Output: {
+            products: number;
+            openingEntries: number;
+            /** @description False for an idempotent retry */
+            created: boolean;
+        };
         /**
          * @description 'own': only the actor's sales of the location, without costs (reports:view_own)
          * @enum {string}
@@ -1393,6 +1707,10 @@ export interface components {
             createdAt: components["schemas"]["IsoDateTime_Output"];
             lastSeenAt: components["schemas"]["IsoDateTime_Output"] | null;
             revokedAt: components["schemas"]["IsoDateTime_Output"] | null;
+            /** @description Last pull of a linked register */
+            lastSyncAt: components["schemas"]["IsoDateTime_Output"] | null;
+            /** @description Operations the register still had to push at its last sync */
+            pendingOperations: number | null;
             /** @description True for the device that made the request */
             current: boolean;
         };
@@ -1417,7 +1735,7 @@ export interface components {
             createdAt: components["schemas"]["IsoDateTime_Output"];
         };
         /** @enum {string} */
-        AuditEventType_Output: "login_succeeded" | "login_failed" | "refresh_reuse_detected" | "password_changed" | "user_created" | "user_create_conflict" | "user_updated" | "user_disabled" | "user_password_reset" | "device_revoked" | "session_revoked" | "role_created" | "role_updated" | "role_deleted" | "assignments_replaced" | "location_created" | "location_updated" | "location_archived" | "escalation_denied" | "product_created" | "product_updated" | "product_archived" | "location_price_set" | "inventory_entry_recorded" | "inventory_exit_recorded" | "inventory_adjustment_recorded" | "inventory_transfer_recorded" | "inventory_document_reversed" | "sale_recorded";
+        AuditEventType_Output: "login_succeeded" | "login_failed" | "refresh_reuse_detected" | "password_changed" | "user_created" | "user_create_conflict" | "user_updated" | "user_disabled" | "user_password_reset" | "device_revoked" | "session_revoked" | "role_created" | "role_updated" | "role_deleted" | "assignments_replaced" | "location_created" | "location_updated" | "location_archived" | "escalation_denied" | "product_created" | "product_updated" | "product_archived" | "location_price_set" | "inventory_entry_recorded" | "inventory_exit_recorded" | "inventory_adjustment_recorded" | "inventory_transfer_recorded" | "inventory_document_reversed" | "sale_recorded" | "sale_voided" | "sale_corrected" | "sale_stock_shortfall" | "sale_accepted_under_stale_permission" | "sync_operation_adopted" | "sync_onboarding_completed";
         PaginatedAuditEvents_Output: {
             items: components["schemas"]["AuditEvent_Output"][];
             /** @description Null when there are no more pages */
@@ -2297,6 +2615,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InventoryDocument_Output"];
+                };
+            };
+            /** @description Error (see ErrorResponse.code) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    syncPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncPushRequest"];
+            };
+        };
+        responses: {
+            /** @description One result per operation, in the same order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPushResponse_Output"];
+                };
+            };
+            /** @description Error (see ErrorResponse.code) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    syncPull: {
+        parameters: {
+            query: {
+                locationId: components["schemas"]["Uuid"];
+                /** @description Operations the register still has to push; shown in the devices page */
+                pending?: string | number;
+            };
+            header?: {
+                /** @description ETag of the last snapshot */
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The snapshot; its ETag comes in the header */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPullResponse_Output"];
+                };
+            };
+            /** @description Nothing changed since that ETag */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (see ErrorResponse.code) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    syncOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingRequest"];
+            };
+        };
+        responses: {
+            /** @description What was imported; `created: false` for an idempotent retry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingResponse_Output"];
                 };
             };
             /** @description Error (see ErrorResponse.code) */

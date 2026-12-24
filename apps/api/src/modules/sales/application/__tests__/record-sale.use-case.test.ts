@@ -36,7 +36,7 @@ function fakeSales(state: FakeState = fakeState(), stored: StoredSale | null = n
     find: vi.fn(async (id: string): Promise<StoredSale | null> => {
       state.calls.push('findSale');
       const mine = inserted.find((row) => row.header.id === id);
-      if (mine) return { ...mine.header, deviceId: null, createdAt: CREATED_AT, lines: mine.lines.map((l, i) => ({ ...l, id: `line-${i}` })) };
+      if (mine) return { ...mine.header, createdAt: CREATED_AT, lines: mine.lines.map((l, i) => ({ ...l, id: `line-${i}` })) };
       return stored;
     }),
   };
@@ -73,7 +73,6 @@ describe('RecordSale: authority and validation before any data', () => {
 
   it.each([
     ['no lines', sale({ lines: [] })],
-    ['a repeated product', sale({ lines: [line(PRODUCT_A), line(PRODUCT_A)] })],
     ['a zero quantity', sale({ lines: [line(PRODUCT_A, { quantity: 0 })] })],
     ['a fractional price', sale({ lines: [line(PRODUCT_A, { unitPrice: cup(1.5) })] })],
     ['a discount over 100', sale({ lines: [line(PRODUCT_A, { discountPercent: 101 })] })],
@@ -124,7 +123,7 @@ describe('RecordSale: the ADR 0006 script', () => {
     await new RecordSale(f.uow, clock).execute(request, sale({ occurredAt }));
     const header = f.headers[0] as { kind: string; locationId: string; occurredAt: Date; payloadHash: string; createdBy: string; reason: null };
     expect(header).toMatchObject({ kind: 'sale', locationId: LOC_1, occurredAt: new Date(occurredAt), createdBy: ACTOR_ID, reason: null });
-    expect(f.inserted[0]!.header).toEqual({ id: DOC_ID, locationId: LOC_1, cashierUserId: ACTOR_ID, occurredAt: new Date(occurredAt), payloadHash: header.payloadHash });
+    expect(f.inserted[0]!.header).toEqual({ id: DOC_ID, locationId: LOC_1, cashierUserId: ACTOR_ID, occurredAt: new Date(occurredAt), payloadHash: header.payloadHash, deviceId: null, adoptedBy: null, syncFlags: [] });
   });
 
   it('defaults occurredAt to now', async () => {

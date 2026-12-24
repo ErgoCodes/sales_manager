@@ -7,18 +7,21 @@ import { decodeCursor, toPage } from '../../../iam/infrastructure/pagination';
 import { rows, toDate } from '../../../iam/infrastructure/sql-helpers';
 import type { DeviceAdminRepository, DeviceRecord } from '../../domain/device-admin-ports';
 
-const COLUMNS = sql`id, user_id as "userId", label, platform, created_at as "createdAt", last_seen_at as "lastSeenAt", revoked_at as "revokedAt"`;
+const COLUMNS = sql`id, user_id as "userId", label, platform, created_at as "createdAt", last_seen_at as "lastSeenAt", revoked_at as "revokedAt",
+  last_sync_at as "lastSyncAt", last_reported_pending as "pendingOperations"`;
 
-type Row = Omit<DeviceRecord, 'createdAt' | 'lastSeenAt' | 'revokedAt'> & {
+type Row = Omit<DeviceRecord, 'createdAt' | 'lastSeenAt' | 'revokedAt' | 'lastSyncAt'> & {
   createdAt: Date | string;
   lastSeenAt: Date | string | null;
   revokedAt: Date | string | null;
+  lastSyncAt: Date | string | null;
 };
 const toRecord = (row: Row): DeviceRecord => ({
   ...row,
   createdAt: toDate(row.createdAt),
   lastSeenAt: toDate(row.lastSeenAt),
   revokedAt: toDate(row.revokedAt),
+  lastSyncAt: toDate(row.lastSyncAt),
 });
 
 export class DeviceAdminRepositoryImpl implements DeviceAdminRepository {

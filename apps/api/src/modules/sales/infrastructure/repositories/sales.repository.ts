@@ -13,6 +13,8 @@ interface SaleRow {
   locationId: string;
   cashierUserId: string;
   deviceId: string | null;
+  adoptedBy: string | null;
+  syncFlags: StoredSale['syncFlags'];
   occurredAt: Dated;
   payloadHash: string;
   createdAt: Dated;
@@ -45,8 +47,9 @@ export class SalesDrizzleRepository implements SalesRepository {
 
   async insert(header: NewSaleHeader, lines: readonly NewSaleLine[]): Promise<void> {
     await this.tx.execute(
-      sql`insert into sales (id, tenant_id, location_id, cashier_user_id, device_id, occurred_at, payload_hash)
-          values (${header.id}, ${this.tenantId}, ${header.locationId}, ${header.cashierUserId}, null, ${header.occurredAt}, ${header.payloadHash})`,
+      sql`insert into sales (id, tenant_id, location_id, cashier_user_id, device_id, adopted_by, sync_flags, occurred_at, payload_hash)
+          values (${header.id}, ${this.tenantId}, ${header.locationId}, ${header.cashierUserId}, ${header.deviceId}, ${header.adoptedBy},
+                  ${`{${header.syncFlags.join(',')}}`}::text[], ${header.occurredAt}, ${header.payloadHash})`,
     );
     const values = lines.map(
       (line) =>
@@ -65,7 +68,7 @@ export class SalesDrizzleRepository implements SalesRepository {
   async find(id: string): Promise<StoredSale | null> {
     const [sale] = await rows<SaleRow>(
       this.tx,
-      sql`select id, location_id as "locationId", cashier_user_id as "cashierUserId", device_id as "deviceId",
+      sql`select id, location_id as "locationId", cashier_user_id as "cashierUserId", device_id as "deviceId", adopted_by as "adoptedBy", sync_flags as "syncFlags",
                  occurred_at as "occurredAt", payload_hash as "payloadHash", created_at as "createdAt"
           from sales where tenant_id = ${this.tenantId} and id = ${id}`,
     );
@@ -76,7 +79,7 @@ export class SalesDrizzleRepository implements SalesRepository {
                  discount_percent::text as "discountPercent", payment_method as "paymentMethod", is_cost_sale as "isCostSale",
                  unit_cost::text as "unitCost", line_total as "lineTotal", profit::text as profit
           from sale_lines where tenant_id = ${this.tenantId} and sale_id = ${id}
-          order by product_id`,
+          order by product_id, id`,
     );
     return {
       ...sale,

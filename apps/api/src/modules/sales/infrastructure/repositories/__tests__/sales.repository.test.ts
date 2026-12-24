@@ -6,7 +6,7 @@ import { SalesDrizzleRepository } from '../sales.repository';
 const LOC = '0190a000-0000-7000-8000-0000000000c1';
 const PRODUCT = '0190a000-0000-7000-8000-0000000000d1';
 const CASHIER = '0190a000-0000-7000-8000-0000000000a1';
-const header = { id: ID, locationId: LOC, cashierUserId: CASHIER, occurredAt: NOW, payloadHash: 'h' };
+const header = { id: ID, locationId: LOC, cashierUserId: CASHIER, occurredAt: NOW, payloadHash: 'h', deviceId: null, adoptedBy: null, syncFlags: [] };
 const line = {
   productId: PRODUCT,
   currency: 'CUP' as const,
@@ -26,7 +26,7 @@ describe('SalesDrizzleRepository', () => {
     await new SalesDrizzleRepository(tx, TENANT).insert(header, [line]);
     expect(queries).toHaveLength(2);
     expect(queries[0]!.sql).toMatch(/^insert into sales/);
-    expect(queries[0]!.params).toEqual([ID, TENANT, LOC, CASHIER, NOW, 'h']);
+    expect(queries[0]!.params).toEqual([ID, TENANT, LOC, CASHIER, null, null, '{}', NOW, 'h']);
     expect(queries[1]!.sql).toMatch(/^insert into sale_lines/);
     const [, tenant, saleId, location, product, occurredAt, cashier, ...amounts] = queries[1]!.params;
     expect([tenant, saleId, location, product, occurredAt, cashier]).toEqual([TENANT, ID, LOC, PRODUCT, NOW, CASHIER]);
@@ -45,7 +45,7 @@ describe('SalesDrizzleRepository', () => {
       createdAt: new Date(NOW_TEXT),
       lines: [{ ...line, id: 'l1' }],
     });
-    expect(queries[1]!.sql).toMatch(/order by product_id$/);
+    expect(queries[1]!.sql).toMatch(/order by product_id, id$/);
     expect(await repo.find(ID)).toBeNull();
     expect(queries).toHaveLength(3);
   });

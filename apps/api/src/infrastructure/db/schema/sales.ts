@@ -1,4 +1,4 @@
-import { CURRENCIES } from '@monaco/contracts';
+import { CURRENCIES, SALE_SYNC_FLAGS, type SaleSyncFlag } from '@monaco/contracts';
 import { PAYMENT_METHODS } from '@monaco/domain';
 import { sql } from 'drizzle-orm';
 import { bigint, boolean, check, foreignKey, index, numeric, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
@@ -28,8 +28,12 @@ export const sales = pgTable(
     tenantId: tenantRef(),
     locationId: uuid('location_id').notNull(),
     cashierUserId: uuid('cashier_user_id').notNull(),
-    // Null in SP4 (the seed has no device); SP5 sets it when mobile pushes a sale.
+    // The register that pushed it (SP5); null for the seed, which has no device.
     deviceId: uuid('device_id'),
+    // Who pushed someone else's sale with their own permissions; `cashier_user_id` stays the author.
+    adoptedBy: uuid('adopted_by'),
+    // What the server had to accept as it came (SP5, ADR 0009). Fixed at insert: the table is append-only.
+    syncFlags: text('sync_flags').array().$type<SaleSyncFlag[]>().notNull().default(sql`'{}'::text[]`),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
     // SHA-256 of the body as the client sent it (idempotency, like inventory_documents).
     payloadHash: text('payload_hash').notNull(),
@@ -48,6 +52,8 @@ export const sales = pgTable(
     foreignKey({ name: 'sales_location_fk', columns: [t.locationId, t.tenantId], foreignColumns: [locations.id, locations.tenantId] }),
     foreignKey({ name: 'sales_cashier_user_fk', columns: [t.cashierUserId, t.tenantId], foreignColumns: [users.id, users.tenantId] }),
     foreignKey({ name: 'sales_device_fk', columns: [t.deviceId, t.tenantId], foreignColumns: [devices.id, devices.tenantId] }),
+    foreignKey({ name: 'sales_adopted_by_fk', columns: [t.adoptedBy, t.tenantId], foreignColumns: [users.id, users.tenantId] }),
+    check('sales_sync_flags_check', sql.raw(`"sync_flags" <@ array[${SALE_SYNC_FLAGS.map((flag) => `'${flag}'`).join(', ')}]::text[]`)),
     tenantIsolationPolicy('sales'),
   ],
 );

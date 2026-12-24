@@ -1,13 +1,12 @@
-import { saleLineAmounts } from '@monaco/domain';
-
 import type { AdminRequest } from '../../iam/application/admin-support';
 import type { Clock } from '../../iam/domain/auth-ports';
 import { authorize } from '../../iam/domain/permissions';
 import { businessDate } from '../../inventory/application/inventory.use-cases';
 import { payloadHash } from '../../inventory/application/payload-hash';
-import { type DocumentPlan, writeDocument } from '../../inventory/application/record-document';
+import { writeDocument } from '../../inventory/application/record-document';
 import { InvalidSaleCommand, RecordSaleCommand } from '../domain/sale-command';
-import type { NewSaleLine, SalesUnitOfWork, StoredSale } from '../domain/sales-ports';
+import type { SalesUnitOfWork, StoredSale } from '../domain/sales-ports';
+import { insertSaleRows, saleDocumentPlan } from './sale-document';
 
 export interface RecordedSale {
   readonly sale: StoredSale;
@@ -16,8 +15,8 @@ export interface RecordedSale {
 }
 
 /**
- * Records a sale (SP4 spec, "Ventas en el servidor"; ADR 0007). No HTTP route calls it in
- * SP4: the demo seed does, with the demo Owner's actor; SP5 exposes it without changing it.
+ * Records a sale online (SP4 spec, "Ventas en el servidor"; ADR 0007): the demo seed uses it.
+ * A register pushes its sales through `SyncedSales`, which shares the same document and rows.
  *
  *   1. validate the command        2. `sales:create` in the location, before any data
  *   3..7. the ADR 0006 script (`writeDocument`): idempotent header by id + `payload_hash`,
@@ -26,7 +25,7 @@ export interface RecordedSale {
  *         `sale` movements; then, in the same transaction, `sales` and `sale_lines` with
  *         the amounts of `saleLineAmounts`, and the `sale_recorded` audit event (no amounts).
  *
- * The cashier is the actor. Like exits (D15), a sale can drain an archived location or product.
+ * The cashier is the actor.
  */
 export class RecordSale {
   constructor(
@@ -42,48 +41,11 @@ export class RecordSale {
     authorize(actor, 'sales:create', command.locationId);
     const occurredAt = businessDate(this.clock, command.occurredAt);
     // Before the `occurredAt` default, like every ledger document: a retry without it still matches.
-    const hash = payloadHash('sale', command);
-    const plan: DocumentPlan = {
-      id: command.id,
-      kind: 'sale',
-      auditType: 'sale_recorded',
-      locationId: command.locationId,
-      targetLocationId: null,
-      reason: null,
-      reversesDocumentId: null,
-      occurredAt,
-      notes: null,
-      payloadHash: hash,
-      auditMetadata: { locationId: command.locationId, lineCount: command.lines.length },
-      lines: command.lines.map((line) => ({
-        locationId: command.locationId,
-        productId: line.productId,
-        kind: 'sale',
-        quantity: line.quantity,
-        valuation: { type: 'sold', price: line.unitPrice },
-        requiresActive: false,
-      })),
-    };
+    const content = { id: command.id, locationId: command.locationId, occurredAt, payloadHash: payloadHash('sale', command), lines: command.lines };
 
     return this.uow.run(actor.tenantId, async (scope) => {
-      const recorded = await writeDocument(scope, request, plan, async (written) => {
-        const lines = written.map(({ unitCost, currency }, index): NewSaleLine => {
-          const line = command.lines[index]!;
-          const amounts = saleLineAmounts({ quantity: line.quantity, unitPrice: line.unitPrice.amount, unitCost, isCostSale: line.isCostSale });
-          return {
-            productId: line.productId,
-            currency,
-            quantity: line.quantity,
-            unitPrice: line.unitPrice.amount,
-            discountPercent: line.discountPercent,
-            paymentMethod: line.paymentMethod,
-            isCostSale: line.isCostSale,
-            unitCost,
-            ...amounts,
-          };
-        });
-        await scope.sales.insert({ id: command.id, locationId: command.locationId, cashierUserId: actor.userId, occurredAt, payloadHash: hash }, lines);
-      });
+      const rows = insertSaleRows(scope.sales, content, { cashierUserId: actor.userId, deviceId: null, adoptedBy: null, syncFlags: [] });
+      const recorded = await writeDocument(scope, request, saleDocumentPlan(content, 'sale_recorded'), rows);
       const sale = await scope.sales.find(command.id);
       /* v8 ignore next -- a `sale` document always has its sales row (same transaction; salesOutsideTheirDocuments) */
       if (!sale) throw new Error('Sale document without its sales row');

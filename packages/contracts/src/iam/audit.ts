@@ -33,6 +33,13 @@ export const AUDIT_EVENT_TYPES = [
   'inventory_document_reversed',
   // SP4: RecordSale (no amounts in the metadata).
   'sale_recorded',
+  // SP5: a synced register (ADR 0009).
+  'sale_voided',
+  'sale_corrected',
+  'sale_stock_shortfall',
+  'sale_accepted_under_stale_permission',
+  'sync_operation_adopted',
+  'sync_onboarding_completed',
 ] as const;
 
 export const AuditEventType = z.enum(AUDIT_EVENT_TYPES).meta({ id: 'AuditEventType' });
