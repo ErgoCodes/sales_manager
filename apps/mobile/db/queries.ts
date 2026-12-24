@@ -9,7 +9,7 @@ import { expenses, products, sales, warehouseMovements } from "./schema";
  * The `*In` functions run on the connection they receive, synchronously, so a
  * write can compute stock and cost inside its own transaction.
  */
-export function calculateStockIn(db: DbClient, productId: number): number {
+export function calculateStockIn(db: DbClient, productId: string): number {
   const [movRow] = db
     .select({
       total: sql<number>`COALESCE(SUM(CASE
@@ -37,11 +37,11 @@ export function calculateStockIn(db: DbClient, productId: number): number {
   return (movRow?.total ?? 0) - (saleRow?.total ?? 0);
 }
 
-export async function calculateStock(productId: number): Promise<number> {
+export async function calculateStock(productId: string): Promise<number> {
   return calculateStockIn(getDb(), productId);
 }
 
-export async function calculateAllStocks(): Promise<Map<number, number>> {
+export async function calculateAllStocks(): Promise<Map<string, number>> {
   const movRows = await getDb()
     .select({
       productId: warehouseMovements.productId,
@@ -63,7 +63,7 @@ export async function calculateAllStocks(): Promise<Map<number, number>> {
     .where(eq(sales.cancelled, false))
     .groupBy(sales.productId);
 
-  const stock = new Map<number, number>();
+  const stock = new Map<string, number>();
   for (const row of movRows) stock.set(row.productId, row.total);
   for (const row of saleRows) {
     stock.set(row.productId, (stock.get(row.productId) ?? 0) - row.total);
@@ -73,7 +73,7 @@ export async function calculateAllStocks(): Promise<Map<number, number>> {
 
 export function recalculateAverageCostIn(
   db: DbClient,
-  productId: number,
+  productId: string,
   newQuantity: number,
   newCost: number
 ): number {
@@ -90,7 +90,7 @@ export function recalculateAverageCostIn(
 }
 
 export async function recalculateAverageCost(
-  productId: number,
+  productId: string,
   newQuantity: number,
   newCost: number
 ): Promise<number> {
@@ -104,7 +104,7 @@ export async function recalculateAverageCost(
  */
 export function recalculateAverageCostFromScratchIn(
   db: DbClient,
-  productId: number
+  productId: string
 ): number {
   const entries = db
     .select({
@@ -135,7 +135,7 @@ export function recalculateAverageCostFromScratchIn(
 }
 
 export async function recalculateAverageCostFromScratch(
-  productId: number
+  productId: string
 ): Promise<number> {
   return recalculateAverageCostFromScratchIn(getDb(), productId);
 }
@@ -174,7 +174,7 @@ export async function getDailySummary(date: string): Promise<DailySummary> {
 }
 
 export interface ProductDaySummary {
-  productId: number;
+  productId: string;
   productName: string;
   totalQuantity: number;
   totalRevenue: number;
@@ -318,7 +318,7 @@ export async function getDailyTotalsInRange(
 export type RankingSortBy = "quantity" | "profit";
 
 export interface ProductRanking {
-  productId: number;
+  productId: string;
   productName: string;
   totalQuantity: number;
   totalRevenue: number;
@@ -369,7 +369,7 @@ export async function getRangeRanking(
 }
 
 export interface LossRecord {
-  id: number;
+  id: string;
   /** Concepto del gasto o nombre del producto, según la categoría. */
   label: string;
   amount: number;
@@ -487,7 +487,7 @@ export async function getLossesBreakdown(
 }
 
 export async function getLastSaleDate(
-  productId: number
+  productId: string
 ): Promise<string | null> {
   const [row] = await getDb()
     .select({ lastDate: sql<string>`MAX(${sales.date})` })
@@ -496,7 +496,7 @@ export async function getLastSaleDate(
   return row?.lastDate ?? null;
 }
 
-export async function getLastSaleDates(): Promise<Map<number, string>> {
+export async function getLastSaleDates(): Promise<Map<string, string>> {
   const rows = await getDb()
     .select({
       productId: sales.productId,
@@ -506,7 +506,7 @@ export async function getLastSaleDates(): Promise<Map<number, string>> {
     .where(eq(sales.cancelled, false))
     .groupBy(sales.productId);
 
-  const map = new Map<number, string>();
+  const map = new Map<string, string>();
   for (const row of rows) {
     if (row.lastDate) map.set(row.productId, row.lastDate);
   }

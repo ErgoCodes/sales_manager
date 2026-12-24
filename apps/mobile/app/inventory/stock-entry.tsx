@@ -86,7 +86,7 @@ export default function StockEntryScreen() {
   useEffect(() => {
     if (id) {
       (async () => {
-        const row = await getEntryById(Number(id));
+        const row = await getEntryById(id);
         if (row) {
           setProduct({
             id: row.productId,
@@ -134,7 +134,7 @@ export default function StockEntryScreen() {
     const result = await safeWrite(
       async () => {
         if (isEdit) {
-          await updateEntry(Number(id), {
+          await updateEntry(id, {
             productId: product.id,
             quantity: Number(values.quantity),
             unitCostPrice: Number(values.unitCostPrice),

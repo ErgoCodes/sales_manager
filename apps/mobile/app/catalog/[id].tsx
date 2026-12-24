@@ -90,7 +90,7 @@ export default function ProductFormScreen() {
   useEffect(() => {
     if (isNew) return;
     (async () => {
-      const p = await getProduct(Number(id));
+      const p = await getProduct(id);
       if (!p) return;
       reset({
         name: p.name,
@@ -105,8 +105,8 @@ export default function ProductFormScreen() {
       });
 
       const [stock, lastSaleDate, pctStr, surchargeStr] = await Promise.all([
-        calculateStock(Number(id)),
-        getLastSaleDate(Number(id)),
+        calculateStock(id),
+        getLastSaleDate(id),
         getConfig(CONFIG_KEYS.stagnantDiscountPercent),
         getConfig(CONFIG_KEYS.transferSurchargePercent),
       ]);
@@ -155,7 +155,7 @@ export default function ProductFormScreen() {
       if (isNew) {
         await createProduct(data);
       } else {
-        await updateProduct(Number(id), data);
+        await updateProduct(id, data);
       }
 
       if (

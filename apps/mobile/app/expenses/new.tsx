@@ -52,7 +52,7 @@ export default function NewExpenseScreen() {
   useEffect(() => {
     if (id) {
       (async () => {
-        const expense = await getExpenseById(Number(id));
+        const expense = await getExpenseById(id);
         if (expense) {
           setType(expense.type as ExpenseType);
           reset({
@@ -69,7 +69,7 @@ export default function NewExpenseScreen() {
     const result = await safeWrite(
       async () => {
         if (isEdit) {
-          await updateExpense(Number(id), {
+          await updateExpense(id, {
             type,
             concept: values.concept || null,
             amount: Number(values.amount),

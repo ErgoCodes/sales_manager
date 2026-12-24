@@ -23,14 +23,14 @@ export async function registerExpense(data: ExpenseData): Promise<void> {
 
 /** Actualiza los campos editables de un gasto existente (T-15). */
 export async function updateExpense(
-  id: number,
+  id: string,
   data: Partial<{ type: string; concept: string | null; amount: number; date: string }>,
 ): Promise<void> {
   await getDb().update(expenses).set(data).where(eq(expenses.id, id));
 }
 
 /** Devuelve un gasto por su id (para edición). */
-export async function getExpenseById(id: number) {
+export async function getExpenseById(id: string) {
   const [row] = await getDb()
     .select({
       id: expenses.id,
@@ -46,17 +46,17 @@ export async function getExpenseById(id: number) {
 }
 
 /** Soft-delete: marca el gasto como anulado (T-15). */
-export async function cancelExpense(id: number): Promise<void> {
+export async function cancelExpense(id: string): Promise<void> {
   await getDb().update(expenses).set({ cancelled: true }).where(eq(expenses.id, id));
 }
 
 /** Restaura un gasto anulado (undo). */
-export async function restoreExpense(id: number): Promise<void> {
+export async function restoreExpense(id: string): Promise<void> {
   await getDb().update(expenses).set({ cancelled: false }).where(eq(expenses.id, id));
 }
 
 export interface ExpenseRecord {
-  id: number;
+  id: string;
   type: string;
   concept: string | null;
   amount: number;

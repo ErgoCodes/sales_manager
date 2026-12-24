@@ -5,7 +5,7 @@ import { recalculateAverageCostFromScratchIn, recalculateAverageCostIn } from '.
 import { products, warehouseMovements } from './schema';
 
 interface EntryData {
-  productId: number;
+  productId: string;
   quantity: number;
   unitCostPrice: number;
   salePrice?: number | null;
@@ -13,15 +13,15 @@ interface EntryData {
   notes?: string | null;
 }
 
-function saveAverageCost(tx: DbClient, productId: number, averageCost: number): void {
+function saveAverageCost(tx: DbClient, productId: string, averageCost: number): void {
   tx.update(products).set({ averageCost }).where(eq(products.id, productId)).run();
 }
 
-function refreshAverageCost(tx: DbClient, productId: number): void {
+function refreshAverageCost(tx: DbClient, productId: string): void {
   saveAverageCost(tx, productId, recalculateAverageCostFromScratchIn(tx, productId));
 }
 
-function findProductId(tx: DbClient, movementId: number): number | undefined {
+function findProductId(tx: DbClient, movementId: string): string | undefined {
   const [row] = tx
     .select({ productId: warehouseMovements.productId })
     .from(warehouseMovements)
@@ -57,7 +57,7 @@ export async function registerEntry(data: EntryData): Promise<void> {
 }
 
 /** Devuelve una entrada por su id (para edición). */
-export async function getEntryById(id: number) {
+export async function getEntryById(id: string) {
   const [row] = await getDb()
     .select({
       id: warehouseMovements.id,
@@ -91,9 +91,9 @@ export async function getEntryById(id: number) {
  * Si la entrada cambia de producto, también el del que la pierde.
  */
 export async function updateEntry(
-  id: number,
+  id: string,
   data: {
-    productId: number;
+    productId: string;
     quantity: number;
     unitCostPrice: number;
     date: string;
@@ -120,7 +120,7 @@ export async function updateEntry(
   });
 }
 
-function setEntryCancelled(id: number, cancelled: boolean): void {
+function setEntryCancelled(id: string, cancelled: boolean): void {
   getDb().transaction((tx) => {
     const productId = findProductId(tx, id);
     if (productId === undefined) return;
@@ -131,17 +131,17 @@ function setEntryCancelled(id: number, cancelled: boolean): void {
 }
 
 /** Soft-delete: marca la entrada como anulada y recalcula costo promedio. */
-export async function cancelEntry(id: number): Promise<void> {
+export async function cancelEntry(id: string): Promise<void> {
   setEntryCancelled(id, true);
 }
 
 /** Restaura una entrada anulada y recalcula costo promedio. */
-export async function restoreEntry(id: number): Promise<void> {
+export async function restoreEntry(id: string): Promise<void> {
   setEntryCancelled(id, false);
 }
 
 interface OutflowData {
-  productId: number;
+  productId: string;
   /** 'merma' | 'retiro_owner' | 'ajuste' */
   type: string;
   /** Para 'ajuste' puede ser negativo (la fórmula de stock lo suma). */
@@ -171,9 +171,9 @@ export async function registerOutflow(data: OutflowData): Promise<void> {
 
 /** Actualiza los campos editables de una salida existente (T-15). */
 export async function updateOutflow(
-  id: number,
+  id: string,
   data: Partial<{
-    productId: number;
+    productId: string;
     type: string;
     quantity: number;
     unitCostPrice: number;
@@ -185,7 +185,7 @@ export async function updateOutflow(
 }
 
 /** Devuelve una salida por su id (para edición T-15). */
-export async function getOutflowById(id: number) {
+export async function getOutflowById(id: string) {
   const [row] = await getDb()
     .select({
       id: warehouseMovements.id,
@@ -210,17 +210,17 @@ export async function getOutflowById(id: number) {
 }
 
 /** Soft-delete: marca la salida como anulada (T-15). */
-export async function cancelOutflow(id: number): Promise<void> {
+export async function cancelOutflow(id: string): Promise<void> {
   await getDb().update(warehouseMovements).set({ cancelled: true }).where(eq(warehouseMovements.id, id));
 }
 
 /** Restaura una salida anulada (undo). */
-export async function restoreOutflow(id: number): Promise<void> {
+export async function restoreOutflow(id: string): Promise<void> {
   await getDb().update(warehouseMovements).set({ cancelled: false }).where(eq(warehouseMovements.id, id));
 }
 
 export interface EntrySummary {
-  productId: number;
+  productId: string;
   productName: string;
   unitOfMeasure: string;
   totalQuantity: number;
@@ -272,8 +272,8 @@ export async function getEntriesSummaryByProduct(
 }
 
 export interface EntryWithProduct {
-  id: number;
-  productId: number;
+  id: string;
+  productId: string;
   productName: string;
   unitOfMeasure: string;
   quantity: number;
@@ -284,7 +284,7 @@ export interface EntryWithProduct {
 }
 
 interface ListOptions {
-  productId?: number;
+  productId?: string;
   dateFrom?: string;
   dateTo?: string;
   includeCancelled?: boolean;
@@ -320,8 +320,8 @@ export async function listEntries(opts: ListOptions = {}): Promise<EntryWithProd
 }
 
 export interface MovementWithProduct {
-  id: number;
-  productId: number;
+  id: string;
+  productId: string;
   productName: string;
   unitOfMeasure: string;
   type: string;
@@ -334,7 +334,7 @@ export interface MovementWithProduct {
 
 interface ListMovementsOptions {
   types?: string[];
-  productId?: number;
+  productId?: string;
   dateFrom?: string;
   dateTo?: string;
   includeCancelled?: boolean;

@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./ids": {
+      "types": "./dist/common/uuidv7.d.ts",
+      "default": "./dist/common/uuidv7.js"
+    },
     "./openapi.json": "./openapi.json"
   },
   "files": ["dist", "openapi.json"],

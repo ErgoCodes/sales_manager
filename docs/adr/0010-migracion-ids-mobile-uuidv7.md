@@ -1,6 +1,6 @@
 # ADR 0010 · Migración de los ids de mobile a UUIDv7 por SQL con copia previa
 
-- **Estado:** propuesta (2026-11-16)
+- **Estado:** aceptada e implementada (2026-12-23). Falta probarla en un teléfono real con una copia de datos de producción.
 - **Contexto:** SP5, `apps/mobile` (`db/`, `drizzle/`, `lib/backup.ts`). Spec: [SP5](../superpowers/specs/2026-11-16-sp5-sync-offline-design.md). Relacionado con el [ADR 0003](0003-aislamiento-tenants-rls.md) (UUIDv7 en el servidor) y el [ADR 0009](0009-protocolo-sync-mobile.md) (protocolo de sync).
 
 ## Contexto
@@ -10,12 +10,12 @@ Las tablas de mobile usan ids enteros autoincrementales (`apps/mobile/db/schema.
 ## Decisión
 
 1. **Una migración SQL pura** (`0004_uuid_ids.sql`) aplicada por `useMigrations` al arrancar y por `db/__tests__/test-db.ts` en los tests: reconstruye cada tabla con `id text` UUIDv7, conserva `legacy_id`, reescribe las FKs por *join*, recrea los índices y agrega `ventas.ticket_id` y `occurred_at`. Los UUIDv7 se generan en SQL (`printf` + `randomblob`), con el timestamp tomado de la fecha de negocio de la fila.
-2. **Verificación dentro de la transacción:** `PRAGMA foreign_key_check` y conteos por tabla; cualquier diferencia aborta y deja el esquema viejo.
-3. **Copia previa automática** de `db.sqlite` a `db.pre-uuid.sqlite` antes de migrar, conservada 30 días y restaurable desde Configuración. Sin copia, no se migra.
+2. **Verificación dentro de la transacción:** conteos por tabla y sumas de importes contra una tabla con `CHECK (ok = 1)`; cualquier diferencia aborta y deja el esquema viejo. Una venta o un movimiento cuyo producto ya no existe se conserva con un producto archivado "Producto eliminado #N", en vez de bloquear la migración.
+3. **Copia previa automática** a `db.pre-uuid.sqlite` con `VACUUM INTO` (instantánea consistente, incluye el WAL) antes de migrar, conservada 30 días y exportable desde Configuración (`lib/pre-uuid-backup.ts`). Sin copia, no se migra.
 4. **Respaldos:** un respaldo con el esquema viejo se restaura como hoy y se migra en el siguiente arranque, porque el journal de Drizzle viaja en el archivo. Un respaldo nuevo no se abre en una versión vieja de la app.
-5. **Ids nuevos en la app:** generador UUIDv7 de `@monaco/contracts/ids` (sin Zod), con el polyfill de `crypto.getRandomValues` que indique la doc de Expo 54.
+5. **Ids nuevos en la app:** generador UUIDv7 de `@monaco/contracts/ids` (sin Zod), con `crypto.getRandomValues` de `expo-crypto` como polyfill (`lib/crypto-polyfill.ts`), porque Hermes no trae Web Crypto.
 
-Los supuestos sobre expo-sqlite 16 (transacción por migración, `foreign_keys` apagado, `journal_mode`, `synchronous`, funciones SQL disponibles) los confirma el spike T1 del plan de SP5, que registra aquí los valores medidos.
+**Verificado en el código (Expo SDK 58):** expo-sqlite 58 trae SQLite 3.53.3; el migrador de Drizzle envuelve todas las migraciones pendientes en un solo `BEGIN`/`COMMIT`; la migración funciona con `foreign_keys` encendido o apagado (test). En una computadora, 50.000 ventas y 10.000 movimientos (5,4 MB) se copian en 26 ms y se migran en 0,6 s; el archivo queda en 20,6 MB. **Pendiente:** medir lo mismo en un teléfono de gama baja.
 
 ## Alternativas descartadas
 
@@ -28,5 +28,5 @@ Los supuestos sobre expo-sqlite 16 (transacción por migración, `foreign_keys` 
 
 - Todas las firmas de `db/*.ts`, `CartItem.productId` y las pantallas pasan de `number` a `string`; la lógica financiera no cambia.
 - La migración es irreversible en código; la vuelta atrás es restaurar `db.pre-uuid.sqlite` (30 días) o un respaldo.
-- El primer arranque tras actualizar tarda lo que mida T1 (se muestra un indicador).
+- El primer arranque tras actualizar tarda más (se muestra "Preparando la base de datos…").
 - Las filas viejas conservan `legacy_id`, útil para soporte y para comparar con respaldos anteriores.

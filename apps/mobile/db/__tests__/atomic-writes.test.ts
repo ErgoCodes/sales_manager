@@ -8,7 +8,8 @@ import { resetDb, seedEntry, seedProduct } from './helpers';
 /**
  * Every function here writes a movement and then the product's average cost.
  * The trigger makes that second write fail, as if the app died in between:
- * nothing may be left behind.
+ * nothing may be left behind. Assertions read the message because the native
+ * SqliteError may belong to another Jest realm, where `toThrow` ignores it.
  */
 function failProductUpdates() {
   getDb().run(
@@ -41,7 +42,7 @@ describe('escrituras atómicas de entradas', () => {
     failProductUpdates();
     await expect(
       registerEntry({ productId, quantity: 5, unitCostPrice: 20, date: '2026-07-02' }),
-    ).rejects.toThrow();
+    ).rejects.toHaveProperty('message', 'boom');
     expect(movements()).toHaveLength(0);
   });
 
@@ -52,7 +53,7 @@ describe('escrituras atómicas de entradas', () => {
     failProductUpdates();
     await expect(
       updateEntry(entryId, { productId, quantity: 99, unitCostPrice: 1, date: '2026-07-09' }),
-    ).rejects.toThrow();
+    ).rejects.toHaveProperty('message', 'boom');
     expect(movements()).toEqual(before);
   });
 
@@ -62,8 +63,8 @@ describe('escrituras atómicas de entradas', () => {
     const cancelled = seedEntry(productId, { cancelled: true });
     const before = movements();
     failProductUpdates();
-    await expect(cancelEntry(active)).rejects.toThrow();
-    await expect(restoreEntry(cancelled)).rejects.toThrow();
+    await expect(cancelEntry(active)).rejects.toHaveProperty('message', 'boom');
+    await expect(restoreEntry(cancelled)).rejects.toHaveProperty('message', 'boom');
     expect(movements()).toEqual(before);
   });
 

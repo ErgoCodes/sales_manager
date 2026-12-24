@@ -61,7 +61,7 @@ export default function SalesHistoryScreen() {
 
   const [snackbar, setSnackbar] = useState<{
     message: string;
-    saleId: number;
+    saleId: string;
   } | null>(null);
 
   const reload = () => setReloadToken((t) => t + 1);
@@ -140,7 +140,7 @@ export default function SalesHistoryScreen() {
     );
   }
 
-  async function undoCancel(saleId: number) {
+  async function undoCancel(saleId: string) {
     await restoreSale(saleId);
     reload();
   }
@@ -149,8 +149,8 @@ export default function SalesHistoryScreen() {
   // el historial lista una fila por producto. Para no repetirlo en cada línea
   // de la misma sesión, marcamos como "ancla" solo la primera fila de cada
   // sessionId en el orden de la lista; únicamente ahí se muestra el vuelto.
-  const sessionAnchors = new Set<number>();
-  const seenSessions = new Set<number>();
+  const sessionAnchors = new Set<string>();
+  const seenSessions = new Set<string>();
   for (const s of salesList) {
     if (
       s.sessionId != null &&

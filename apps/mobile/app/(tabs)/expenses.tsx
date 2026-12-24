@@ -39,7 +39,7 @@ const TONE_BY_TYPE: Record<string, BadgeTone> = {
 
 interface LedgerRow {
   key: string;
-  id: number;
+  id: string;
   date: string;
   title: string;
   typeValue: string;
@@ -59,7 +59,7 @@ export default function ExpensesScreen() {
     message: string;
     key: string;
     isExpense: boolean;
-    id: number;
+    id: string;
   } | null>(null);
 
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -71,7 +71,7 @@ export default function ExpensesScreen() {
   const showUndoToast = (
     key: string,
     isExpense: boolean,
-    id: number,
+    id: string,
     title: string
   ) => {
     if (toastTimeoutRef.current) {
@@ -92,7 +92,7 @@ export default function ExpensesScreen() {
   const handleCancel = async (
     key: string,
     isExpense: boolean,
-    id: number,
+    id: string,
     title: string
   ) => {
     const result = await safeWrite(async () => {
@@ -109,7 +109,7 @@ export default function ExpensesScreen() {
     }
   };
 
-  const handleRestore = async (key: string, isExpense: boolean, id: number) => {
+  const handleRestore = async (key: string, isExpense: boolean, id: string) => {
     const result = await safeWrite(async () => {
       if (isExpense) {
         await restoreExpense(id);

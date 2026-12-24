@@ -74,7 +74,7 @@ export default function OutflowScreen() {
   useEffect(() => {
     if (id) {
       (async () => {
-        const row = await getOutflowById(Number(id));
+        const row = await getOutflowById(id);
         if (row) {
           setProduct({
             id: row.productId,
@@ -112,7 +112,7 @@ export default function OutflowScreen() {
     const result = await safeWrite(
       async () => {
         if (isEdit) {
-          await updateOutflow(Number(id), {
+          await updateOutflow(id, {
             productId: product.id,
             type,
             quantity: signedQuantity,

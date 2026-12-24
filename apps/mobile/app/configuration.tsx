@@ -17,6 +17,8 @@ import { useAppColors } from "@/hooks/use-app-colors";
 import {
   BackupCancelledError,
   exportBackup,
+  exportPreUuidBackup,
+  hasPreUuidBackup,
   pickAndValidateBackupFile,
   restoreBackup,
 } from "@/lib/backup";
@@ -42,6 +44,7 @@ export default function ConfigurationScreen() {
   const c = useAppColors();
   const [saved, setSaved] = useState(false);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
+  const [preUuidBackup] = useState(hasPreUuidBackup);
   const [exporting, setExporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
@@ -118,6 +121,20 @@ export default function ConfigurationScreen() {
         error instanceof Error
           ? error.message
           : "No se pudo exportar el respaldo."
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleExportPreUuidBackup() {
+    setExporting(true);
+    try {
+      await exportPreUuidBackup();
+    } catch (error) {
+      Alert.alert(
+        "Error",
+        error instanceof Error ? error.message : "No se pudo exportar la copia."
       );
     } finally {
       setExporting(false);
@@ -327,6 +344,20 @@ export default function ConfigurationScreen() {
             onPress={handleRestoreBackup}
             disabled={exporting || restoring}
           />
+          {preUuidBackup ? (
+            <>
+              <Text variant="caption">
+                Guardamos una copia de tus datos de antes de la última
+                actualización. Se borra sola a los 30 días.
+              </Text>
+              <Button
+                label="Exportar copia previa"
+                variant="soft"
+                onPress={handleExportPreUuidBackup}
+                disabled={exporting || restoring}
+              />
+            </>
+          ) : null}
         </Card>
       </ScrollView>
     </KeyboardAvoidingView>

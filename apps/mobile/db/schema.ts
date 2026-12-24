@@ -1,7 +1,14 @@
 import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
+import { newId } from './ids';
+
+/**
+ * Primary keys are UUIDv7 made on the device, so a row keeps its identity when it
+ * is sent to the server. `legacy_id` is the integer id from before migration 0004.
+ */
 export const products = sqliteTable('productos', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
+  id: text('id').primaryKey().$defaultFn(newId),
+  legacyId: integer('legacy_id').unique(),
   name: text('nombre').notNull(),
   unitOfMeasure: text('unidad_medida').notNull(),
   category: text('categoria'),
@@ -17,8 +24,9 @@ export const products = sqliteTable('productos', {
 export const warehouseMovements = sqliteTable(
   'movimientos_almacen',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
-    productId: integer('producto_id')
+    id: text('id').primaryKey().$defaultFn(newId),
+    legacyId: integer('legacy_id').unique(),
+    productId: text('producto_id')
       .notNull()
       .references(() => products.id),
     type: text('tipo').notNull(),
@@ -28,6 +36,8 @@ export const warehouseMovements = sqliteTable(
     salePrice: real('precio_venta'),
     notes: text('notas'),
     cancelled: integer('anulado', { mode: 'boolean' }).notNull().default(false),
+    // ISO con zona; null en filas anteriores a la sincronización.
+    occurredAt: text('occurred_at'),
   },
   (table) => ({
     productIdx: index('idx_movimientos_producto').on(table.productId),
@@ -38,7 +48,8 @@ export const warehouseMovements = sqliteTable(
 // Agrupa las líneas de una misma venta (transacción del cliente) para guardar
 // el cobro en efectivo: cuánto entregó y cuánto vuelto se le devolvió.
 export const saleSessions = sqliteTable('sesiones_venta', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
+  id: text('id').primaryKey().$defaultFn(newId),
+  legacyId: integer('legacy_id').unique(),
   date: text('fecha').notNull(),
   cashTotal: real('total_efectivo').notNull(),
   amountReceived: real('monto_recibido').notNull(),
@@ -49,8 +60,9 @@ export const saleSessions = sqliteTable('sesiones_venta', {
 export const sales = sqliteTable(
   'ventas',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
-    productId: integer('producto_id')
+    id: text('id').primaryKey().$defaultFn(newId),
+    legacyId: integer('legacy_id').unique(),
+    productId: text('producto_id')
       .notNull()
       .references(() => products.id),
     quantity: real('cantidad').notNull(),
@@ -63,16 +75,21 @@ export const sales = sqliteTable(
     isCostSale: integer('es_venta_costo', { mode: 'boolean' }).notNull().default(false),
     cancelled: integer('anulada', { mode: 'boolean' }).notNull().default(false),
     // Nullable: las ventas sin cobro en efectivo registrado quedan sin sesión.
-    sessionId: integer('sesion_id').references(() => saleSessions.id),
+    sessionId: text('sesion_id').references(() => saleSessions.id),
+    // Une las líneas de una misma venta, con o sin cobro en efectivo.
+    ticketId: text('ticket_id').notNull().$defaultFn(newId),
+    occurredAt: text('occurred_at'),
   },
   (table) => ({
+    ticketIdx: index('idx_ventas_ticket').on(table.ticketId),
     productIdx: index('idx_ventas_producto').on(table.productId),
     dateIdx: index('idx_ventas_fecha').on(table.date),
   }),
 );
 
 export const expenses = sqliteTable('gastos', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
+  id: text('id').primaryKey().$defaultFn(newId),
+  legacyId: integer('legacy_id').unique(),
   type: text('tipo').notNull(),
   concept: text('concepto'),
   amount: real('monto').notNull(),

@@ -94,7 +94,7 @@ describe('db/movements', () => {
     });
 
     it('is a no-op when cancelling an entry id that does not exist', async () => {
-      await expect(cancelEntry(9999)).resolves.toBeUndefined();
+      await expect(cancelEntry('no-existe')).resolves.toBeUndefined();
     });
   });
 

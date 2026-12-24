@@ -27,7 +27,7 @@ export default function EntryHistoryScreen() {
   const [toast, setToast] = useState<{
     visible: boolean;
     message: string;
-    id: number;
+    id: string;
   } | null>(null);
 
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -36,7 +36,7 @@ export default function EntryHistoryScreen() {
 
   const triggerRefetch = () => setRefreshTrigger((prev) => prev + 1);
 
-  const showUndoToast = (id: number, productName: string) => {
+  const showUndoToast = (id: string, productName: string) => {
     if (toastTimeoutRef.current) {
       clearTimeout(toastTimeoutRef.current);
     }
@@ -50,7 +50,7 @@ export default function EntryHistoryScreen() {
     }, 5000);
   };
 
-  const handleCancel = async (id: number, productName: string) => {
+  const handleCancel = async (id: string, productName: string) => {
     const result = await safeWrite(async () => {
       await cancelEntry(id);
     }, "Error al anular");
@@ -61,7 +61,7 @@ export default function EntryHistoryScreen() {
     }
   };
 
-  const handleRestore = async (id: number) => {
+  const handleRestore = async (id: string) => {
     const result = await safeWrite(async () => {
       await restoreEntry(id);
     }, "Error al restaurar");

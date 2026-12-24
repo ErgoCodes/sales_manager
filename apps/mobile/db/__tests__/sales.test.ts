@@ -17,7 +17,7 @@ import { resetDb, seedEntry, seedProduct, seedSale } from './helpers';
 
 function cartItem(overrides: Partial<Parameters<typeof registerSalesSession>[0][number]> = {}) {
   return {
-    productId: 1,
+    productId: 'sin-producto',
     key: 'item-1',
     name: 'Producto',
     unitOfMeasure: 'u',
@@ -38,6 +38,20 @@ describe('db/sales', () => {
   });
 
   describe('registerSalesSession', () => {
+    it('groups the lines of one sale under one ticket, with or without cash payment', () => {
+      const productId = seedProduct();
+      registerSalesSession([cartItem({ productId }), cartItem({ productId, quantity: 2 })], '2026-07-01');
+      registerSalesSession([cartItem({ productId })], '2026-07-01', { amountReceived: 100 });
+
+      const rows = getDb().select().from(sales).all();
+      const withoutCash = rows.filter((r) => r.sessionId === null);
+      const withCash = rows.filter((r) => r.sessionId !== null);
+      expect(new Set(withoutCash.map((r) => r.ticketId)).size).toBe(1);
+      expect(withoutCash).toHaveLength(2);
+      expect(withCash[0].ticketId).toBe(withCash[0].sessionId);
+      expect(withCash[0].ticketId).not.toBe(withoutCash[0].ticketId);
+    });
+
     it('inserts one row per cart line, all sharing the same date', () => {
       const productId = seedProduct({ costPrice: 45, cashPrice: 60 });
 
@@ -74,11 +88,11 @@ describe('db/sales', () => {
         registerSalesSession(
           [
             cartItem({ productId, key: 'a' }),
-            cartItem({ productId: 9999, key: 'b' }),
+            cartItem({ productId: 'no-existe', key: 'b' }),
           ],
           '2026-07-19T12:00:00Z',
         ),
-      ).toThrow('Producto 9999 no encontrado');
+      ).toThrow('Producto no-existe no encontrado');
 
       expect(getDb().select().from(sales).all()).toHaveLength(0);
       expect(getDb().select().from(saleSessions).all()).toHaveLength(0);
@@ -196,7 +210,7 @@ describe('db/sales', () => {
     });
 
     it('is a no-op when the sale id does not exist', async () => {
-      await expect(updateSale(9999, { quantity: 5 })).resolves.toBeUndefined();
+      await expect(updateSale('no-existe', { quantity: 5 })).resolves.toBeUndefined();
     });
 
     it('excludes a cancelled sale from stock and daily totals, and restore brings it back', async () => {
