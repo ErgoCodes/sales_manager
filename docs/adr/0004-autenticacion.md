@@ -135,3 +135,10 @@ Código en `apps/mobile/lib/session` (`session.ts`, `secure-storage.ts`, `routes
 - `POST /users` (T4) debe sumar `@UseGuards(ThrottlerGuard)`; otros endpoints públicos nuevos tienen que marcarse con `@Public()` a propósito.
 - El cambio de contraseña calcula argon2 dentro de la transacción (~decenas de ms con la conexión tomada); es aceptable por su baja frecuencia y su rate limit.
 - Riesgos aceptados: el replay de la IP firmada dentro de 30 s (punto 7) y que, al ser el email único global, la enumeración entre tenants sigue siendo posible a muy baja velocidad (spec de SP2).
+
+## Enmienda: lease de permisos y límite por dispositivo (2026-12-23)
+
+El sync de mobile ([ADR 0009](0009-protocolo-sync-mobile.md)) agrega dos piezas:
+
+- **Lease de permisos.** `GET /sync/pull` entrega un JWT EdDSA firmado con la misma clave, con `typ: perm-lease+jwt` y `aud: monaco-mobile-lease`. Prueba qué permisos tenía el usuario en un punto cuando estuvo en línea por última vez. **No es una credencial:** el `AuthGuard` exige el `typ` y el `aud` del access token, así que un lease enviado como bearer recibe 401 (hay un test). Solo lo lee el push, y solo para ventas.
+- **Límite por dispositivo.** `/sync/*` cuenta 60 peticiones por minuto por dispositivo, además de los límites existentes, para que varias cajas detrás de una misma IP no se bloqueen entre sí.

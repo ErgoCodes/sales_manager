@@ -40,3 +40,9 @@ Mobile resuelve esto en un solo dispositivo: suma en SQL con el signo de `POSITI
 - Corregir un error de carga deja dos documentos (el original y su reversión). Es el precio de la historia completa.
 - Agregar un tipo de movimiento exige: el tipo y su signo en `@monaco/domain`, el enum de contracts (un test verifica que coinciden), la ampliación del `CHECK` de `kind` con una migración y el mapeo con mobile si corresponde.
 - **Tipo `sale` (SP4 · T2 y T4, migración `0014`):** primer tipo agregado con ese procedimiento. Signo negativo en `movementDelta` y en `inventory_movements_sign_check`, sin efecto en el costo promedio (no está en `BLENDING_KINDS`) y sin equivalente en `LEGACY_MOVEMENT_KIND` (las ventas de mobile están en otra tabla). Es también un tipo de documento (`INVENTORY_DOCUMENT_KINDS`): el documento `sale` tiene el mismo `id` que su fila de `sales` y solo contiene movimientos `sale` en su punto. Lo escribe únicamente `RecordSale` (ADR 0007); ninguna ruta HTTP lo produce en SP4. La migración aplica sobre una base con datos de SP3: los `CHECK` se reemplazan y validan contra las filas existentes, que no cambian.
+
+## Enmienda: ventas sincronizadas con stock insuficiente (2026-12-23)
+
+La regla "el inventario no puede quedar negativo" tiene una sola excepción: una venta que llega de una caja sin conexión ([ADR 0009](0009-protocolo-sync-mobile.md)). La venta ya se cobró, así que se registra, se marca con `stock_shortfall`, se audita y la web muestra el producto con "Revisar" hasta que una entrada o un ajuste lo corrija. Las entradas, salidas, ajustes y transferencias, y las ventas hechas en línea, siguen con la regla estricta.
+
+Un documento `sale` no se revierte desde el endpoint de inventario: solo lo anula o corrige la venta.

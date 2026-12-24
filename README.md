@@ -8,7 +8,7 @@ The store sells every product at **two prices**: one for cash and one for bank t
 
 The constraints shaped the design:
 
-- **Connectivity is unreliable and expensive**, so the app has to work fully offline. The mobile app has no backend: its data lives in SQLite on the phone. The Stage 2 platform (API and web back-office) is described below.
+- **Connectivity is unreliable and expensive**, so the app has to work fully offline. Its data lives in SQLite on the phone. A register can also be linked to the Stage 2 platform (API and web back-office), and then it syncs on its own when there is a connection.
 - **One user, entering sales at the end of a busy day**, so data entry has to be fast (batch entry of the day's sales instead of a checkout per customer).
 - **Reports get shared over WhatsApp**, because that's how the owner already communicates.
 - **Losing the phone can't mean losing the business's history**, so backup and restore are part of the MVP, not an extra.
@@ -48,19 +48,20 @@ The UI is in Spanish, for its user.
 
 ## Stage 2 architecture
 
-Stage 2 turns the app into a multi-business platform: a NestJS API that owns the data, a Next.js back-office, and the mobile app as an offline-first till that will sync with the server (SP5). The business rules stay in `packages/domain`, free of framework code, so any app can reuse them.
+Stage 2 turns the app into a multi-business platform: a NestJS API that owns the data, a Next.js back-office, and the mobile app as an offline-first till that syncs with the server. The business rules stay in `packages/domain`, free of framework code, so any app can reuse them.
 
 ```
   apps/mobile (Expo)                    apps/web (Next 16)
-  offline SQLite, the till              back-office
-        │ uses                                │ HTTP/JSON, typed client
-        ▼                                     ▼
-  packages/domain                       apps/api (NestJS 11)  ── uses ──▶ packages/contracts (Zod 4)
-  pricing, stock, profit rules                 │                          → openapi.json → web client types
+  offline SQLite, the till ──────┐      back-office
+        │ uses                    │           │ HTTP/JSON, typed client
+        ▼              /sync/push │           ▼
+  packages/sync        /sync/pull └───▶ apps/api (NestJS 11)  ── uses ──▶ packages/contracts (Zod 4)
+  offline queue engine                         │                          → openapi.json → client types
                                                │ SQL, RLS (role monaco_app)
                                                ▼
                                          Postgres 17 (infra/)
 
+  packages/domain: pricing, stock and profit rules, used by the three apps
   packages/eslint-config: shared lint config for the TS packages and apps
 ```
 
@@ -68,7 +69,8 @@ Stage 2 turns the app into a multi-business platform: a NestJS API that owns the
 - **`packages/contracts`**: Zod 4 schemas are the source of truth for the HTTP API; `openapi.json` and the web client types are generated from them. See [ADR 0002](docs/adr/0002-contratos-zod-openapi.md).
 - **Tenancy**: one shared schema with `tenant_id` and forced row-level security; the API connects as a role without `BYPASSRLS`. See [ADR 0003](docs/adr/0003-aislamiento-tenants-rls.md).
 - **`apps/web`**: Next.js 16 back-office, calling the API through the generated client.
-- **`apps/mobile`** and **`packages/domain`**: the mobile app keeps working fully offline and does not depend on the API yet.
+- **`apps/mobile`**: works fully offline. Not linked, it never needs the API; linked to a location, every sale and stock movement is also written to a local operation log, in the same SQLite transaction, and sent when there is a connection. See [ADR 0009](docs/adr/0009-protocolo-sync-mobile.md).
+- **`packages/sync`**: the offline queue engine (batches, retries, dependencies), free of React Native, tested with a randomized simulation of two registers.
 
 Plan and status: [docs/20-plan-etapa2.md](docs/20-plan-etapa2.md) (SP1 foundations, then identity, catalog, dashboard and sync). Architecture decisions: [docs/adr/](docs/adr/README.md).
 
@@ -139,6 +141,20 @@ The API refuses writes to a read-only tenant in its `AuthGuard` (`403 DEMO_READ_
 
 On the web, `DEMO_MODE=true` (server-side env of `apps/web`) shows the accounts of `DEMO_ACCOUNTS` on `/login` as buttons that fill the form (no automatic login, nothing in the URL); see `apps/web/.env.example` for the format. Any action the API refuses with `DEMO_READ_ONLY` shows "Demo de solo lectura".
 
+### Deploying the demo
+
+`infra/deploy/` holds the role bootstrap for a managed Postgres, the Fly.io config of both apps and a smoke test; `.github/workflows/deploy.yml` and `demo-reset.yml` run it. Both workflows do nothing until the repository variable `DEMO_DEPLOY_ENABLED` is `true`. The runbook is in [ADR 0008](docs/adr/0008-despliegue-demo-publica.md). The web image is built from the repository root:
+
+```bash
+docker build -f apps/web/Dockerfile -t sales-manager-web .
+```
+
+### Linking a register
+
+1. In the mobile app open **Configuración → Cuenta en línea** and sign in with a user who has `inventory:write` and `catalog:write` in the whole business (needed only to upload a catalog; joining a business that already has one needs access to the location).
+2. Tap **Vincular esta caja** and choose the location. An empty business receives the products and the stock of the phone; otherwise the phone takes the catalog of the business and archives its own products that are not in it.
+3. The badge in the header shows the state of the sync. Tap it to retry, take over or discard what the server rejected.
+
 ### End-to-end tests
 
 `pnpm --filter web test:e2e` runs the Playwright suite against the real API and a production build of the web app, on its own database (`monaco_e2e`, recreated on every run; your `monaco` database is never touched). It needs a Postgres superuser URL in `E2E_PG_ADMIN_URL` (default `postgres://postgres:postgres@127.0.0.1:55432/postgres`) and Chromium (`pnpm --filter web exec playwright install chromium`). See [docs/21](docs/21-estado-sp2-y-continuacion-local.md) for the details.
@@ -154,10 +170,11 @@ apps/mobile/             Expo app (screens, components, local SQLite)
   app/                   routes: sales, inventory, catalog, expenses, reports, configuration
   db/                    schema, repositories and tests
   drizzle/               generated SQL migrations
+packages/sync/           offline queue engine of the mobile sync
 packages/domain/         shared business rules (pricing, profit, stock), framework-free
 packages/contracts/      Zod schemas for the HTTP API, plus generated openapi.json
 packages/eslint-config/  shared ESLint config
-infra/                   docker-compose.yml (Postgres 17) and postgres/init.sql (app roles)
+infra/                   docker-compose.yml (Postgres 17), postgres/init.sql (app roles) and deploy/
 docs/                    specs, ADRs and the Stage 2 plan
 ```
 

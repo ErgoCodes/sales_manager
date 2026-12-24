@@ -41,7 +41,6 @@ export function createSyncTransport(session: Session, timeoutMs = SYNC_TIMEOUT_M
         const { data, response } = await session.api.GET('/sync/pull', {
           params: { query: { locationId, pending: String(pending) } },
           headers: etag ? { 'If-None-Match': etag } : {},
-          cache: 'no-store',
           signal,
         });
         if (response.status === 304) return { type: 'unchanged' };

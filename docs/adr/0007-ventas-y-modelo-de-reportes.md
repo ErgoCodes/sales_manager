@@ -1,6 +1,6 @@
 # ADR 0007 · Ventas en el libro de inventario y modelo de lectura de reportes
 
-- **Estado:** propuesta (2026-11-16)
+- **Estado:** aceptada e implementada (2026-12-23; propuesta el 2026-11-16)
 - **Contexto:** SP4, `apps/api` (módulos `sales` y `reports`), `packages/domain` y Postgres 17. Spec: [SP4](../superpowers/specs/2026-11-16-sp4-dashboard-demo-design.md). Se apoya en el libro de inventario del [ADR 0006](0006-libro-de-inventario.md), el aislamiento del [ADR 0003](0003-aislamiento-tenants-rls.md) y la autorización del [ADR 0005](0005-autorizacion.md).
 
 ## Contexto
@@ -69,3 +69,7 @@ Nueva medición, en el mismo contenedor y en la misma máquina con carga (load a
 | 90 días, después (fuera del presupuesto) | 515 / 263 | 177 / 103 | 124 / 170 | 513 / 278 | 69 / 45 |
 
 Con la enmienda, hoy, 7 y 30 días cumplen el presupuesto (latencia y planes); con 90 días tampoco queda ningún `Seq Scan`, pero `summary` y `by-location` superan los 300 ms con todos los puntos, como se espera fuera del presupuesto.
+
+### Enmienda: ventas que llegan tarde y correcciones (2026-12-23)
+
+Con el sync de mobile ([ADR 0009](0009-protocolo-sync-mobile.md)) una venta se registra en el día en que ocurrió, aunque llegue después, así que los totales de un día pasado pueden cambiar. Los reportes son consultas en vivo: no hay nada que invalidar. Una venta anulada o corregida conserva su historia (el documento original y su reversión) y los reportes cuentan solo la versión vigente.

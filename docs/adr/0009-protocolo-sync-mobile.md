@@ -1,6 +1,6 @@
 # ADR 0009 · Protocolo de sync de mobile: op-log de comandos, push idempotente, pull por instantánea y lease de permisos
 
-- **Estado:** propuesta (2026-11-16)
+- **Estado:** aceptada e implementada (2026-12-23), con las diferencias de la sección "Implementación". Falta probarla en un teléfono real y que el dueño confirme D1, D2, D3, D6 y D7 del spec (se implementó la opción por defecto de cada una).
 - **Contexto:** SP5, `apps/mobile`, `packages/sync` (nuevo), `apps/api` (módulos `sync`, `sales`, `inventory`, `iam`) y `packages/contracts`. Spec: [SP5](../superpowers/specs/2026-11-16-sp5-sync-offline-design.md). Se apoya en el libro de inventario del [ADR 0006](0006-libro-de-inventario.md), las ventas del [ADR 0007](0007-ventas-y-modelo-de-reportes.md), la autenticación del [ADR 0004](0004-autenticacion.md) y la autorización del [ADR 0005](0005-autorizacion.md).
 
 ## Contexto
@@ -32,5 +32,35 @@ La caja mobile tiene que vender sin red (docs/12: "vender jamás depende de la r
 - El ADR 0004 se enmienda con el *lease* (nunca aceptado como bearer) y el throttler `device`.
 - La utilidad de una venta en la caja (costo `precio_costo`, docs/13) y en la web (`effectiveUnitCost`, SP4) puede diferir: se explica en la UI.
 - Los totales de un día pasado cambian cuando llega una venta tardía (ya previsto en el ADR 0007).
-- El servidor guarda `sync_flags`, `author_user_id` y `adopted_by` en `sales`; los flags se fijan al insertar y el libro sigue sin `UPDATE`.
+- El servidor guarda `sync_flags` y `adopted_by` en `sales` (el autor es `cashier_user_id`); los flags se fijan al insertar y el libro sigue sin `UPDATE`.
 - Si el catálogo de un tenant supera ~5.000 productos, se pasa a pull incremental (D5 del spec) sin cambiar el push.
+
+## Implementación (2026-12-23)
+
+Dónde vive cada parte:
+
+| Parte | Lugar |
+|---|---|
+| Contratos | `packages/contracts/src/sync/` |
+| Servidor | `apps/api/src/modules/sync/` (llama a los casos de uso de `sales` e `inventory`; no escribe el libro por su cuenta) |
+| Motor puro | `packages/sync` (`SyncEngine`, planificación de lotes, esperas) |
+| Op-log y almacenamiento | `apps/mobile/db/sync/` (`log.ts`, `store.ts`, `state.ts`, `link.ts`) |
+| Transporte y disparadores | `apps/mobile/lib/sync/` (`transport.ts`, `runtime.ts`, `react.ts`) |
+| Pantallas | `apps/mobile/app/account/{link,sync}.tsx` y el indicador de `components/sync/` |
+
+**Decisiones tomadas al implementar:**
+
+1. **Corrección atómica.** `sale.correct` e `inventory.correct` revierten y registran en una sola transacción y validan el stock neto. Con dos operaciones separadas, una corrección legítima podía fallar por el stock intermedio.
+2. **Un error desconocido es transitorio.** El servidor contesta `not_processed` y la caja reintenta: una venta nunca se pierde por un fallo del servidor. Solo una regla de negocio produce `rejected`.
+3. **El 401 no siempre es un cierre de sesión.** Sin red, el cliente contesta 401 él mismo porque no puede renovar el token. La caja se considera sin sesión solo cuando la sesión terminó de verdad.
+4. **Vincular una caja no borra nada.** Si el negocio ya tiene catálogo, los productos locales que no están en él se archivan y sus ventas se conservan (el spec proponía empezar de cero). Si está vacío, `POST /sync/onboarding` sube catálogo y stock de una vez, y es idempotente. La caja queda vinculada recién al final, con la instantánea aplicada.
+5. **Costos ocultos.** Si el usuario no puede ver costos, la instantánea los trae en `null` y sobrescriben los que hubiera dejado otro usuario en el teléfono.
+6. **Respaldo restaurado en una caja vinculada.** Al arrancar, las operaciones que el respaldo tiene como no enviadas se marcan como enviadas: el servidor puede haberlas recibido después de ese respaldo, así que no se pueden reescribir ni fusionar, solo reintentar con el mismo id.
+7. **Cambio de usuario.** Las operaciones pendientes de otra persona no se envían solas: quien inicia sesión las adopta desde la pantalla de sincronización.
+8. **Costo como método de pago.** El historial de la caja permite pasar una venta a "Costo"; al servidor llega como venta a costo cobrada en efectivo.
+
+**Verificación:** el motor se prueba con una simulación aleatoria de dos cajas contra un servidor falso (cortes antes y después de aplicar, respuestas perdidas, reintentos). La simulación se validó con mutaciones: reescribir una operación ya enviada o no contar un intento la hacen fallar. El servidor se prueba con Testcontainers.
+
+**Fuera de alcance por ahora:** sincronizar con la app cerrada (`expo-background-task`), marcar precios que difieren del catálogo, auditar frecuencias anómalas, compactar operaciones aplicadas, desvincular una caja y subir más de 1.000 productos al vincular.
+
+**Riesgo aceptado:** una corrección que compite con una reversión desde la web puede terminar en deadlock (`40P01`). Postgres aborta una de las dos, el servidor contesta `not_processed` y la caja reintenta.
