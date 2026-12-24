@@ -23,6 +23,7 @@ import { Snackbar } from "@/components/ui/snackbar";
 import { Text } from "@/components/ui/text";
 import { registerSalesSession, verifySessionStock } from "@/db/sales";
 import { Colors, Radius, Shadows } from "@/constants/theme";
+import { businessToday } from "@/db/sync";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { safeWrite } from "@/lib/safe-write";
 import { useCartStore } from "@/store";
@@ -242,6 +243,7 @@ export default function NewSessionScreen() {
           value={date}
           onChange={setDate}
           placeholder="Seleccionar fecha"
+          maxDate={businessToday()}
         />
 
         <ProductPicker

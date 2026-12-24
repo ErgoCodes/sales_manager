@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -17,7 +16,8 @@ import {
 import { Text } from "@/components/ui/text";
 import { CONFIG_KEYS, getConfig } from "@/db/config";
 import { getEntryById, registerEntry, updateEntry } from "@/db/movements";
-import { updateProduct } from "@/db/products";
+import { getProduct, updateProduct } from "@/db/products";
+import { businessToday, getLink } from "@/db/sync";
 import { Radius, Shadows } from "@/constants/theme";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { calculateTransferPrice } from "@monaco/domain";
@@ -35,7 +35,7 @@ const schema = z.object({
     .string()
     .min(1, "La fecha es obligatoria")
     .refine(
-      (v) => v <= format(new Date(), "yyyy-MM-dd"),
+      (v) => v <= businessToday(),
       "La fecha no puede ser futura"
     ),
   notes: z.string().optional(),
@@ -53,6 +53,8 @@ export default function StockEntryScreen() {
   const [product, setProduct] = useState<SelectedProduct | null>(null);
   const [productError, setProductError] = useState("");
   const [updatePrices, setUpdatePrices] = useState(false);
+  // In a linked register the prices are changed in the web.
+  const [linked] = useState(() => getLink() !== null);
   const [transferSurchargePct, setTransferSurchargePct] = useState(10);
 
   useEffect(() => {
@@ -75,7 +77,7 @@ export default function StockEntryScreen() {
     defaultValues: {
       quantity: "",
       unitCostPrice: "",
-      date: format(new Date(), "yyyy-MM-dd"),
+      date: businessToday(),
       notes: "",
       newCostPrice: "",
       newCashPrice: "",
@@ -162,11 +164,13 @@ export default function StockEntryScreen() {
             ? Number(values.newTransferPrice)
             : undefined;
           if (cost && cost > 0 && cash && cash > 0) {
+            const current = await getProduct(product.id);
             await updateProduct(product.id, {
               name: product.name,
               unitOfMeasure: product.unitOfMeasure,
-              category: null,
-              lowStockThreshold: null,
+              category: current?.category ?? null,
+              lowStockThreshold: current?.lowStockThreshold ?? null,
+              expirationDate: current?.expirationDate ?? null,
               costPrice: cost,
               cashPrice: cash,
               transferPrice:
@@ -262,7 +266,7 @@ export default function StockEntryScreen() {
               onChange={onChange}
               placeholder="Seleccionar fecha"
               error={errors.date?.message}
-              maxDate={format(new Date(), "yyyy-MM-dd")}
+              maxDate={businessToday()}
             />
           )}
         />
@@ -282,7 +286,7 @@ export default function StockEntryScreen() {
           )}
         />
 
-        {!isEdit ? (
+        {!isEdit && !linked ? (
           <Checkbox
             checked={updatePrices}
             onPress={() => setUpdatePrices((v) => !v)}

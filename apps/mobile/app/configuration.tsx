@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { CONFIG_KEYS, getAllConfig, getConfig, setConfig } from "@/db/config";
 import { Radius } from "@/constants/theme";
+import { getLink } from "@/db/sync";
 import { useAppColors } from "@/hooks/use-app-colors";
 import {
   BackupCancelledError,
@@ -158,7 +159,9 @@ export default function ConfigurationScreen() {
 
     Alert.alert(
       "Restaurar respaldo",
-      "Esta acción reemplazará todos los datos actuales por los del archivo seleccionado y no se puede deshacer. ¿Deseas continuar?",
+      getLink()
+        ? "Esta caja está vinculada: lo que registraste después de ese respaldo desaparecerá del teléfono, y lo que no se haya sincronizado se perderá. Sincroniza antes de continuar. Esta acción no se puede deshacer."
+        : "Esta acción reemplazará todos los datos actuales por los del archivo seleccionado y no se puede deshacer. ¿Deseas continuar?",
       [
         { text: "Cancelar", style: "cancel" },
         {
@@ -313,7 +316,7 @@ export default function ConfigurationScreen() {
         <Card style={{ gap: 12 }}>
           <Text variant="caption">
             Inicia sesión con tu cuenta del negocio para ver los datos del
-            servidor. La caja de este dispositivo no cambia.
+            servidor o vincular esta caja a un punto de venta.
           </Text>
           <Button
             label="Abrir cuenta en línea"

@@ -15,6 +15,7 @@ import {
 } from "@/db/products";
 import { CATEGORY_OPTIONS } from "@monaco/domain";
 import { Radius, Shadows } from "@/constants/theme";
+import { useSyncStatus } from "@/lib/sync/react";
 import { useAppColors } from "@/hooks/use-app-colors";
 
 const CATEGORY_FILTER = [{ label: "Todas", value: "" }, ...CATEGORY_OPTIONS];
@@ -25,6 +26,7 @@ export default function CatalogScreen() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [includeArchived, setIncludeArchived] = useState(false);
+  const readOnly = useSyncStatus().linked;
 
   const load = useCallback(() => {
     let active = true;
@@ -77,12 +79,17 @@ export default function CatalogScreen() {
             label={includeArchived ? "Mostrando archivados" : "Mostrar archivados"}
             activeColor={c.transfer}
           />
-          <Button
-            size="sm"
-            label="+ Nuevo"
-            onPress={() => router.push("/catalog/new")}
-          />
+          {readOnly ? null : (
+            <Button
+              size="sm"
+              label="+ Nuevo"
+              onPress={() => router.push("/catalog/new")}
+            />
+          )}
         </View>
+        {readOnly ? (
+          <Text variant="caption">Los productos se administran en la web.</Text>
+        ) : null}
       </View>
 
       <FlatList
@@ -96,7 +103,9 @@ export default function CatalogScreen() {
         ListEmptyComponent={
           <View style={{ alignItems: "center", paddingVertical: 48 }}>
             <Text variant="caption">
-              No hay productos. Crea el primero con + Nuevo.
+              {readOnly
+                ? "No hay productos. Créalos en la web y sincroniza."
+                : "No hay productos. Crea el primero con + Nuevo."}
             </Text>
           </View>
         }
@@ -129,20 +138,22 @@ export default function CatalogScreen() {
                 {item.stock} {item.unitOfMeasure}
               </Text>
             </View>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Button
-                size="sm"
-                variant="outline"
-                label="Editar"
-                onPress={() => router.push(`/catalog/${item.id}`)}
-              />
-              <Button
-                size="sm"
-                variant={item.active ? "ghost" : "outline"}
-                label={item.active ? "Archivar" : "Restaurar"}
-                onPress={() => toggleArchive(item)}
-              />
-            </View>
+            {readOnly ? null : (
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  label="Editar"
+                  onPress={() => router.push(`/catalog/${item.id}`)}
+                />
+                <Button
+                  size="sm"
+                  variant={item.active ? "ghost" : "outline"}
+                  label={item.active ? "Archivar" : "Restaurar"}
+                  onPress={() => toggleArchive(item)}
+                />
+              </View>
+            )}
           </View>
         )}
       />

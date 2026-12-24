@@ -13,14 +13,16 @@ import { getLink } from './state';
 const MAX_LINES = 100;
 const MAX_NOTES = 500;
 
-const listeners = new Set<() => void>();
+/** `local`: the user did something. `sync`: the engine moved the queue. */
+export type LogChange = 'local' | 'sync';
+const listeners = new Set<(change: LogChange) => void>();
 /** Called when the log changes. It may run before the transaction commits: only schedule work in it. */
-export function onLogChange(listener: () => void): () => void {
+export function onLogChange(listener: (change: LogChange) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-export function notifyLogChange(): void {
-  for (const listener of listeners) listener();
+export function notifyLogChange(change: LogChange): void {
+  for (const listener of listeners) listener(change);
 }
 
 /**
@@ -67,7 +69,7 @@ function track(tx: DbClient, kind: AggregateKind, aggregateId: string, isNew: bo
         .run();
     }
   }
-  notifyLogChange();
+  notifyLogChange('local');
 }
 
 /** Only to warn early: the server decides again when it receives the operation. */
@@ -117,13 +119,18 @@ function saleContent(tx: DbClient, ticketId: string, { currency }: SyncState): L
           quantity: quantityOf(line.quantity),
           unitPrice: money(line.appliedPrice, currency),
           discountPercent: Math.round(line.discountPercent * 100) / 100,
-          paymentMethod: LEGACY_PAYMENT_METHOD[line.paymentMethod as keyof typeof LEGACY_PAYMENT_METHOD],
-          isCostSale: line.isCostSale,
+          ...paymentOf(line),
         })),
       },
     },
     rowIds: lines.map(({ id }) => id),
   };
+}
+
+/** The history screen can turn a line into "costo": for the server, a cost sale paid in cash. */
+function paymentOf({ paymentMethod, isCostSale }: { paymentMethod: string; isCostSale: boolean }) {
+  if (paymentMethod === 'costo') return { paymentMethod: LEGACY_PAYMENT_METHOD.efectivo, isCostSale: true };
+  return { paymentMethod: LEGACY_PAYMENT_METHOD[paymentMethod as keyof typeof LEGACY_PAYMENT_METHOD], isCostSale };
 }
 
 function movementContent(tx: DbClient, id: string, { currency }: SyncState): LocalContent {
@@ -188,7 +195,7 @@ export function discardOperation(id: string): void {
     // The next pull brings everything again: it may have a reversal that waited for this.
     tx.update(syncState).set({ etag: null }).run();
   });
-  notifyLogChange();
+  notifyLogChange('local');
 }
 
 /** The document was reversed in the web: the local rows are cancelled and its history is closed. */
@@ -214,8 +221,8 @@ function revert(tx: DbClient, kind: AggregateKind, aggregateId: string, content:
         .set({
           quantity: line.quantity,
           appliedPrice,
-          paymentMethod: line.paymentMethod === 'cash' ? 'efectivo' : 'transferencia',
-          profit: line.isCostSale ? 0 : (appliedPrice - row.costAtSale) * line.quantity,
+          paymentMethod: line.isCostSale && !row.isCostSale ? 'costo' : line.paymentMethod === 'cash' ? 'efectivo' : 'transferencia',
+          profit: row.isCostSale ? 0 : (appliedPrice - row.costAtSale) * line.quantity,
           cancelled: false,
         })
         .where(eq(sales.id, row.id))

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { SyncBadge } from '@/components/sync/sync-badge';
 import { useAppColors } from '@/hooks/use-app-colors';
 import { CONFIG_KEYS, getConfig } from '@/db/config';
 
@@ -49,6 +50,11 @@ export default function TabLayout() {
         headerShadowVisible: false,
         headerTitleStyle: { fontWeight: '700', fontSize: 18, color: c.text },
         headerTitleAlign: 'left',
+        headerRight: () => (
+          <View className="mr-4">
+            <SyncBadge />
+          </View>
+        ),
         tabBarStyle: {
           borderTopColor: c.border,
           backgroundColor: c.surface,
@@ -66,7 +72,8 @@ export default function TabLayout() {
           headerTitle: businessName || 'Inicio',
           tabBarIcon: ({ color }) => <IconSymbol size={26} name="house.fill" color={color} />,
           headerRight: () => (
-            <View className="mr-4">
+            <View className="flex-row items-center gap-2 mr-4">
+              <SyncBadge />
               <HeaderIconButton
                 name="gearshape.fill"
                 onPress={() => router.push('/configuration')}
@@ -83,7 +90,8 @@ export default function TabLayout() {
           headerShown: true,
           tabBarIcon: ({ color }) => <IconSymbol size={26} name="shippingbox.fill" color={color} />,
           headerRight: () => (
-            <View className="flex-row gap-2 mr-4">
+            <View className="flex-row items-center gap-2 mr-4">
+              <SyncBadge />
               <HeaderIconButton
                 name="square.grid.2x2"
                 onPress={() => router.push('/catalog')}
@@ -105,7 +113,8 @@ export default function TabLayout() {
           headerShown: true,
           tabBarIcon: ({ color }) => <IconSymbol size={26} name="cart.fill" color={color} />,
           headerRight: () => (
-            <View className="mr-4">
+            <View className="flex-row items-center gap-2 mr-4">
+              <SyncBadge />
               <HeaderIconButton
                 name="clock.arrow.circlepath"
                 onPress={() => router.push('/sales/history')}

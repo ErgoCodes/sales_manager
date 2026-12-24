@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 
 import { AccountGate } from '@/components/account/account-gate';
 import { Button } from '@/components/ui/button';
@@ -10,10 +10,12 @@ import { useAppColors } from '@/hooks/use-app-colors';
 import { canViewDashboard } from '@/lib/reports/dashboard';
 import { session } from '@/lib/session';
 import { useSession } from '@/lib/session/react';
+import { useSyncStatus } from '@/lib/sync/react';
 
 function AccountDetails() {
   const c = useAppColors();
   const state = useSession();
+  const sync = useSyncStatus();
   const [signingOut, setSigningOut] = useState(false);
   if (state.status !== 'signedIn') return null;
   const { user, tenant } = state.me;
@@ -25,6 +27,20 @@ function AccountDetails() {
     } finally {
       setSigningOut(false);
     }
+  }
+
+  /** The queue stays in the phone: nothing is lost, but someone has to send it. */
+  function confirmLogout() {
+    const waiting = sync.linked ? sync.pending + sync.attention : 0;
+    if (waiting === 0) return void handleLogout();
+    Alert.alert(
+      'Hay operaciones sin sincronizar',
+      `Quedan ${waiting} en este teléfono. Se enviarán cuando vuelvas a iniciar sesión.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Cerrar sesión', style: 'destructive', onPress: () => void handleLogout() },
+      ],
+    );
   }
 
   return (
@@ -42,7 +58,12 @@ function AccountDetails() {
         <Button label="Tablero" icon="chart.bar.fill" onPress={() => router.push('/account/dashboard')} />
       ) : null}
       <Button label="Hoy" icon="chart.bar.fill" variant={canViewDashboard(state.me) ? 'soft' : undefined} onPress={() => router.push('/account/today')} />
-      <Button label="Cerrar sesión" variant="destructive" onPress={handleLogout} loading={signingOut} />
+      {sync.linked ? (
+        <Button label="Sincronización" icon="arrow.left.arrow.right.circle.fill" variant="soft" onPress={() => router.push('/account/sync')} />
+      ) : (
+        <Button label="Vincular esta caja" icon="arrow.left.arrow.right.circle.fill" variant="soft" onPress={() => router.push('/account/link')} />
+      )}
+      <Button label="Cerrar sesión" variant="destructive" onPress={confirmLogout} loading={signingOut} />
     </ScrollView>
   );
 }

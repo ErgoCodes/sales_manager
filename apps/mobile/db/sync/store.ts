@@ -38,7 +38,7 @@ export const sqliteSyncStore: SyncStore = {
           .run();
       }
     });
-    notifyLogChange();
+    notifyLogChange('sync');
   },
 
   leaseTokens(ids) {
@@ -51,7 +51,7 @@ export const sqliteSyncStore: SyncStore = {
 
   saveSnapshot(snapshot, etag) {
     getDb().transaction((tx) => saveSnapshotIn(tx, snapshot, etag));
-    notifyLogChange();
+    notifyLogChange('sync');
   },
 };
 

@@ -1,11 +1,10 @@
 import { formatCurrency, fromMinorUnits } from '@monaco/domain';
 import type { Client } from 'openapi-fetch';
 
+import { grants, loadActiveLocations } from '@/lib/api/locations';
 import type { components, paths } from '@/lib/api/schema';
 
 type Me = components['schemas']['MeResponse_Output'];
-type Grant = Me['permissions'][number];
-type Location = components['schemas']['Location_Output'];
 type Summary = components['schemas']['ReportSummary_Output'];
 type Health = components['schemas']['InventoryHealth_Output'];
 
@@ -31,18 +30,9 @@ export type TodayState =
   | { status: 'offline' }
   | { status: 'forbidden' };
 
-/** UI hint from `GET /me`; the API stays the authority and re-checks every request. */
-function grants(permissions: readonly Grant[], permission: Grant['permission'], locationId: string): boolean {
-  return permissions.some(
-    (g) => g.permission === permission && (g.scope.type === 'tenant' || g.scope.locationIds.includes(locationId)),
-  );
-}
-
 function hasReportPermission(me: Me): boolean {
   return me.permissions.some((g) => g.permission === 'reports:view' || g.permission === 'reports:view_own');
 }
-
-const LOCATIONS_PAGE_SIZE = 100;
 
 /**
  * The active locations where `/me` grants `reports:view` or `reports:view_own`, named from
@@ -53,24 +43,11 @@ export async function loadTodayLocations(
   me: Me,
 ): Promise<{ ok: true; locations: TodayLocation[] } | { ok: false }> {
   if (!hasReportPermission(me)) return { ok: true, locations: [] };
-  const all: Location[] = [];
-  let cursor: string | undefined;
-  try {
-    do {
-      const { data } = await api.GET('/locations', {
-        params: { query: { limit: LOCATIONS_PAGE_SIZE, ...(cursor ? { cursor } : {}) } },
-      });
-      if (!data) return { ok: false };
-      all.push(...data.items);
-      cursor = data.nextCursor ?? undefined;
-    } while (cursor);
-  } catch {
-    return { ok: false };
-  }
+  const all = await loadActiveLocations(api);
+  if (all === null) return { ok: false };
   return {
     ok: true,
     locations: all
-      .filter((l) => l.archivedAt === null)
       .filter((l) => grants(me.permissions, 'reports:view', l.id) || grants(me.permissions, 'reports:view_own', l.id))
       .map((l) => ({ id: l.id, name: l.name, canViewLocation: grants(me.permissions, 'reports:view', l.id) })),
   };

@@ -110,6 +110,19 @@ describe('sales of a linked register', () => {
     expect(log().map(({ status }) => status)).toEqual(['applied', 'superseded']);
   });
 
+  it('the "costo" payment of the history screen is a cost sale, and survives a discard', async () => {
+    registerSalesSession([item(COFFEE)], TODAY);
+    const [{ id }] = await listSales();
+    await updateSale(id, { paymentMethod: 'costo' });
+    expect(log()[0].op).toMatchObject({ payload: { lines: [{ paymentMethod: 'cash', isCostSale: true }] } });
+    applied(log()[0].id);
+    const [before] = await listSales();
+    await updateSale(id, { quantity: 9, paymentMethod: 'efectivo' });
+    rejected(log()[1].id);
+    discardOperation(log()[1].id);
+    expect(await listSales()).toEqual([before]);
+  });
+
   it('a sale from before the link cannot be changed', async () => {
     const id = seedSale(COFFEE);
     await expect(updateSale(id, { quantity: 9 })).rejects.toHaveProperty('message', expect.stringContaining('anterior a la vinculación'));

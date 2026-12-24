@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Alert, FlatList, Pressable, Text, View } from "react-native";
@@ -23,6 +22,7 @@ import {
   Radius,
   Shadows,
 } from "@/constants/theme";
+import { businessToday } from "@/db/sync";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { exportToExcel } from "@/lib/excel";
 import { formatCurrency } from "@monaco/domain";
@@ -94,7 +94,7 @@ function groupByProduct(sales: SaleWithProduct[]): ProductGroup[] {
 
 export default function DailyReportScreen() {
   const c = useAppColors();
-  const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [date, setDate] = useState(businessToday());
   const [summary, setSummary] = useState<DailySummary>(EMPTY_SUMMARY);
   const [rows, setRows] = useState<ProductGroup[]>([]);
   const [inventory, setInventory] = useState<Inventory>({

@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initDb } from '@/db/client';
 import { exportBackup, protectBeforeMigration } from '@/lib/backup';
 import { useSessionLifecycle } from '@/lib/session/react';
+import { useSyncLifecycle } from '@/lib/sync/react';
 import migrations from '../drizzle/migrations';
 
 const db = initDb();
@@ -77,6 +78,12 @@ function MigratedApp() {
     );
   }
 
+  return <ReadyApp />;
+}
+
+/** Everything here may read the database: it is migrated. */
+function ReadyApp() {
+  useSyncLifecycle();
   return (
     <SafeAreaProvider>
       <ThemeProvider value={DefaultTheme}>

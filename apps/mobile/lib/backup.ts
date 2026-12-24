@@ -5,6 +5,7 @@ import * as Sharing from 'expo-sharing';
 
 import { getExpoDb } from '@/db/client';
 import { CONFIG_KEYS, setConfig } from '@/db/config';
+import { afterRestore } from '@/db/sync';
 import { keepPreUuidBackup, PRE_UUID_BACKUP_NAME } from '@/lib/pre-uuid-backup';
 
 // Los 16 primeros bytes de todo archivo SQLite 3 son este header fijo.
@@ -130,4 +131,19 @@ export async function restoreBackup(asset: DocumentPicker.DocumentPickerAsset): 
   // `write` trunca y sobrescribe el contenido existente, a diferencia de
   // `copy`, que falla si el destino ya existe.
   await targetFile.write(bytes);
+  // The connection is closed: the next start tells the sync log that the server may be ahead of it.
+  const marker = restoredMarker();
+  if (!marker.exists) marker.create();
+}
+
+function restoredMarker(): File {
+  return new File(`${toFileUri(getExpoDb().$client.databasePath)}.restored`);
+}
+
+/** After the migrations of the first start with a restored file. */
+export function finishRestore(): void {
+  const marker = restoredMarker();
+  if (!marker.exists) return;
+  afterRestore();
+  marker.delete();
 }

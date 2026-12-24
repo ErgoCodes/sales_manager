@@ -13,6 +13,7 @@ import {
   getDailySummary,
   type DailySummary,
 } from "@/db/queries";
+import { businessToday } from "@/db/sync";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { formatCurrency } from "@monaco/domain";
 
@@ -60,7 +61,7 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      const today = format(new Date(), "yyyy-MM-dd");
+      const today = businessToday();
       (async () => {
         const [s, lsc] = await Promise.all([
           getDailySummary(today),
