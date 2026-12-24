@@ -1,0 +1,102 @@
+name: Deploy demo
+
+# Off until the owner sets the repository variable DEMO_DEPLOY_ENABLED=true (ADR 0008, runbook).
+# Everything that reaches the provider runs in the `demo` environment, restricted to `main`.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+env:
+  HUSKY: '0'
+  # Exactly the commit CI tested, not whatever main points to by now.
+  REF: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  migrate:
+    if: >-
+      vars.DEMO_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrate as monaco_owner
+        run: pnpm --filter api db:migrate
+        env:
+          DATABASE_MIGRATION_URL: ${{ secrets.DATABASE_MIGRATION_URL }}
+
+  api:
+    needs: migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+          persist-credentials: false
+      # Third-party action that sees the deploy token: pinned by commit (v1).
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1
+      - run: flyctl deploy . --remote-only --config infra/deploy/api.fly.toml --dockerfile apps/api/Dockerfile --app "$APP"
+        env:
+          APP: ${{ vars.FLY_API_APP }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_API }}
+
+  web:
+    needs: api
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1
+      - run: flyctl deploy . --remote-only --config infra/deploy/web.fly.toml --dockerfile apps/web/Dockerfile --app "$APP" --build-arg APP_ORIGINS="$WEB_ORIGIN"
+        env:
+          APP: ${{ vars.FLY_WEB_APP }}
+          WEB_ORIGIN: ${{ vars.DEMO_WEB_ORIGIN }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_WEB }}
+
+  smoke:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api build
+      - run: node infra/deploy/smoke.mjs
+        env:
+          API_ORIGIN: ${{ vars.DEMO_API_ORIGIN }}
+          WEB_ORIGIN: ${{ vars.DEMO_WEB_ORIGIN }}

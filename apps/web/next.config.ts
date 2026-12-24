@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type { NextConfig } from 'next';
 
 // Conservative baseline. The Content-Security-Policy (per-request nonce) is set by
@@ -23,6 +24,9 @@ const actionHosts = (process.env.APP_ORIGINS ?? 'http://localhost:3000')
   });
 
 const nextConfig: NextConfig = {
+  // Only the Docker image sets NEXT_OUTPUT (apps/web/Dockerfile): `next start`, used locally and by the
+  // e2e suite, does not serve a standalone build. The tracing root is the monorepo, for packages/*.
+  ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' as const, outputFileTracingRoot: join(__dirname, '../../') } : {}),
   experimental: { serverActions: { allowedOrigins: actionHosts } },
   poweredByHeader: false,
   reactStrictMode: true,

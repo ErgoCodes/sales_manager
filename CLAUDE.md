@@ -91,7 +91,11 @@ All code identifiers (file names, variables, functions, types, constants) must b
 
 **E2E** — Playwright specs live in `apps/web/e2e` and run with `pnpm --filter web test:e2e` (own database, real API, production web build; see README). Vitest only includes `src/**`, so e2e is never picked up by unit tests. Demo credentials come from `DEMO_USERS` in `apps/api/src/scripts/demo-seed.ts`; never duplicate them.
 
+**Deploy (SP4)** — `infra/deploy/` (role bootstrap for a managed Postgres, Fly config, `smoke.mjs`) plus `.github/workflows/deploy.yml` and `demo-reset.yml`; both workflows are inert until the repository variable `DEMO_DEPLOY_ENABLED` is `true`. Runbook in `docs/adr/0008-despliegue-demo-publica.md`. Migrations run from CI as `monaco_owner`; a running service only ever holds `monaco_app`. `NEXT_OUTPUT=standalone` is set only by `apps/web/Dockerfile`.
+
 **Contracts rule** — request/response schemas live in `packages/contracts` (Zod 4), not inline in the API or the web app. After changing a schema or endpoint, run `pnpm openapi:generate` and `pnpm --filter web api:generate`, then commit `packages/contracts/openapi.json` and `apps/web/src/lib/api/schema.d.ts`. CI's `openapi-drift` job fails if either is stale (see `docs/adr/0002-contratos-zod-openapi.md`).
+
+**Web UI** — components follow mc2ui.dev, ported by hand (no `motion` dependency) because the CSP allows no inline `style` attribute in server HTML: use CSS transitions and native `<select>`/`<input type="checkbox">`, never a Radix control that renders inline styles. Reuse `components/ui/{status-badge,inline-alert,empty-state,table-empty}`; navigation and the Ctrl+K palette both read `lib/navigation.ts`. `e2e/backoffice-tour.spec.ts` fails on any CSP violation.
 
 **Web** — `apps/web` (Next 16 App Router, Tailwind 4, typed API client in `src/lib/api`). Env in `apps/web/.env.local` (gitignored, from `.env.example`); server-only, never `NEXT_PUBLIC_`.
 

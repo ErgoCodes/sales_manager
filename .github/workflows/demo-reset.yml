@@ -1,0 +1,39 @@
+name: Reset demo
+
+on:
+  schedule:
+    # 04:00 in America/Havana (the demo tenant's zone) in winter, 05:00 with daylight saving.
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Same group as the deploy: a reset never overlaps a migration.
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    if: vars.DEMO_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: demo
+    env:
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # One transaction: if it fails, yesterday's data stays (ADR 0008).
+      - run: pnpm --filter api demo:reset
+        env:
+          DEMO_RESET_CONFIRM: demo
+          DATABASE_MIGRATION_URL: ${{ secrets.DATABASE_MIGRATION_URL }}

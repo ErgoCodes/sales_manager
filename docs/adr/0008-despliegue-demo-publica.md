@@ -1,6 +1,6 @@
 # ADR 0008 · Despliegue de la demo pública
 
-- **Estado:** propuesta (2026-11-16). El proveedor queda **pendiente del spike de SP4 · T1**; este ADR registra el default y las reglas que valen para cualquier proveedor.
+- **Estado:** propuesta (2026-11-16), con la configuración ya escrita y probada en local (2026-12-23). **Falta el primer despliegue**, que necesita las cuentas del dueño (Fly.io, Neon, GitHub Environment `demo`): confirma el proveedor y pasa este ADR a aceptado.
 - **Contexto:** SP4, `apps/api`, `apps/web`, `infra/` y GitHub Actions. Spec: [SP4](../superpowers/specs/2026-11-16-sp4-dashboard-demo-design.md). Se apoya en el [ADR 0003](0003-aislamiento-tenants-rls.md) (roles de la base) y el [ADR 0004](0004-autenticacion.md) (IP del cliente, rate limiting, sesión).
 
 ## Contexto
@@ -38,4 +38,47 @@ docs/20 deja el despliegue solo local hasta el cierre de SP4 y el proveedor para
 - La demo no muestra formularios de escritura en funcionamiento: se muestran en local, en el README o en un video.
 - Cada reset cierra las sesiones abiertas de los visitantes; por eso corre de madrugada en la zona del tenant demo.
 - Hay que mantener un script de bootstrap de roles para entornos gestionados, además de `infra/postgres/init.sql`.
-- Pendiente de T1/T11: proveedor confirmado, valores de `TRUSTED_PROXY_HOPS`, costo mensual y runbook (rotación de claves JWT, rollback, reset manual).
+- Pendiente del primer despliegue: proveedor confirmado (`BYPASSRLS` en Neon), `TRUSTED_PROXY_HOPS` medido y costo mensual.
+
+## Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `infra/deploy/bootstrap-roles.sql` | Roles de la base sin superusuario. Lo prueba `apps/api/test/integration/bootstrap-roles.test.ts` con un administrador que solo tiene `CREATEROLE`, `CREATEDB` y `BYPASSRLS` |
+| `infra/deploy/api.fly.toml` | API: solo el puerto 443 con TLS es público; una máquina siempre encendida |
+| `infra/deploy/web.fly.toml` | Web: se apaga sin tráfico; habla con la API por la red privada (`http://<app api>.internal:4000`) |
+| `infra/deploy/smoke.mjs` | Prueba de humo: salud, login, reporte, escritura rechazada, headers de seguridad |
+| `.github/workflows/deploy.yml` | Migrar → API → web → humo, sobre el commit exacto que pasó CI en `main` |
+| `.github/workflows/demo-reset.yml` | `demo:reset` diario y a mano; comparte el grupo de concurrencia con el deploy |
+
+Los dos workflows no hacen nada hasta que la variable de repositorio `DEMO_DEPLOY_ENABLED` vale `true`.
+
+## Runbook
+
+### Primer despliegue
+
+1. **Base.** En el proveedor de Postgres 17, crear una base cuyo dueño sea el rol administrador. Correr `infra/deploy/bootstrap-roles.sql` como indica su encabezado. Si falla al crear `monaco_auth`, el proveedor no sirve: usar el repliegue de la decisión 1.
+2. **Aplicaciones.** `flyctl apps create` para la API y para la web, y un token de deploy por aplicación (`flyctl tokens create deploy --app …`).
+3. **Secretos de la API** (`flyctl secrets set`): `DATABASE_URL` con `monaco_app` y `sslmode=verify-full`, `JWT_PRIVATE_JWK` y `CLIENT_IP_HMAC_SECRET` de `pnpm --filter api keys:generate`, y `CORS_ORIGINS` con el origen de la web.
+4. **Secretos de la web:** `API_URL`, `CLIENT_IP_HMAC_SECRET` (el mismo), `APP_ORIGINS` y `DEMO_ACCOUNTS`.
+5. **GitHub.** Environment `demo`, limitado a la rama `main`, con los secretos `DATABASE_MIGRATION_URL`, `FLY_API_TOKEN_API` y `FLY_API_TOKEN_WEB`. Variables de repositorio: `FLY_API_APP`, `FLY_WEB_APP`, `DEMO_API_ORIGIN`, `DEMO_WEB_ORIGIN` y `DEMO_DEPLOY_ENABLED=true`.
+6. Lanzar **Reset demo** después de la primera migración (antes no hay datos y la prueba de humo falla) y repetir **Deploy demo**.
+7. **Medir los saltos de proxy.** Desde dos redes distintas, fallar 5 veces el login con el mismo correo inventado. Si la segunda red ya aparece bloqueada, `TRUSTED_PROXY_HOPS` es bajo. Repetir enviando un `X-Forwarded-For` inventado: si evita el bloqueo, es alto. Anotar acá el valor medido.
+
+### Rotar las claves JWT
+
+1. `pnpm --filter api keys:generate`.
+2. Mover la mitad pública de la clave actual a `JWT_PREVIOUS_PUBLIC_JWK` y poner la nueva en `JWT_PRIVATE_JWK`, en un solo `flyctl secrets set`.
+3. Pasados 15 minutos (los access tokens viejos ya vencieron), borrar `JWT_PREVIOUS_PUBLIC_JWK`. Si la clave se filtró, no dejar la anterior: todos vuelven a iniciar sesión.
+
+### Rotar las contraseñas de la base
+
+Volver a correr `bootstrap-roles.sql` con contraseñas nuevas y actualizar `DATABASE_URL` y `DATABASE_MIGRATION_URL`. Las conexiones abiertas siguen hasta que la API reinicia.
+
+### Volver a la versión anterior
+
+`flyctl releases --app … --image` y `flyctl deploy --app … --config … --image <imagen anterior>`. Las migraciones no se revierten: son compatibles con la versión anterior del código (decisión 3).
+
+### Reset a mano, o si falló
+
+Lanzar **Reset demo** desde Actions. Es una sola transacción: si falla, quedan los datos del día anterior y la demo sigue en pie. Si se niega porque hay un tenant con `read_only = false`, esa no es la base de la demo: revisar `DATABASE_MIGRATION_URL` antes que nada.

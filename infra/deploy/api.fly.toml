@@ -1,0 +1,49 @@
+# API of the public demo (ADR 0008). Deploy from the repository root:
+#   flyctl deploy . --config infra/deploy/api.fly.toml --dockerfile apps/api/Dockerfile --app "$FLY_API_APP"
+# The app name is a repository variable, not written here: Fly app names are global.
+# Secrets (flyctl secrets set): DATABASE_URL (monaco_app only), JWT_PRIVATE_JWK,
+# JWT_PREVIOUS_PUBLIC_JWK (while rotating), CLIENT_IP_HMAC_SECRET, CORS_ORIGINS.
+# Never DATABASE_MIGRATION_URL: no running service holds monaco_owner's credential.
+primary_region = "mia"
+kill_signal = "SIGTERM"
+kill_timeout = "15s"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "4000"
+  LOG_LEVEL = "info"
+  # Fly's proxy appends the client's address and then the app's own, so the client is the second
+  # entry from the right (fly.io/docs/networking/request-headers). Confirm it on the first deploy
+  # (runbook in ADR 0008): too low puts every visitor in one rate limit, too high lets a client
+  # choose its own address.
+  TRUSTED_PROXY_HOPS = "2"
+
+# Public entry for the mobile app. TLS only: port 80 is not published, so no client can send a
+# password in clear. The web app does not come through here: it uses the private network
+# (http://<api app>.internal:4000), which is why one machine always stays on.
+[[services]]
+  protocol = "tcp"
+  internal_port = 4000
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+  [services.concurrency]
+    type = "requests"
+    soft_limit = 100
+    hard_limit = 200
+
+  [[services.http_checks]]
+    method = "get"
+    path = "/health"
+    interval = "15s"
+    timeout = "3s"
+    grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
