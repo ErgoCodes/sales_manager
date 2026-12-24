@@ -7,10 +7,11 @@ import type { BadgeTone } from '@/components/ui/badge';
 import type { LinkFailure, SyncStatus } from './runtime';
 
 /** Short state for the badge of the header; null when there is nothing to show. */
-export function syncBadge(status: SyncStatus, now = new Date()): { label: string; tone: BadgeTone } | null {
+/** `compact` is for the header, which shares its width with the title. */
+export function syncBadge(status: SyncStatus, now = new Date(), compact = false): { label: string; tone: BadgeTone } | null {
   if (!status.linked) return null;
   const { pending, attention } = status;
-  const waiting = pending > 0 ? ` · ${count(pending, 'pendiente')}` : '';
+  const waiting = pending > 0 ? ` · ${compact ? pending : count(pending, 'pendiente')}` : '';
   if (attention > 0) return { label: `${attention} por revisar`, tone: 'danger' };
   if (status.otherTenant) return { label: 'Otro negocio', tone: 'danger' };
   if (status.forbidden) return { label: `Sin acceso${waiting}`, tone: 'danger' };
@@ -18,7 +19,7 @@ export function syncBadge(status: SyncStatus, now = new Date()): { label: string
   if (status.syncing) return { label: 'Sincronizando…', tone: 'info' };
   if (status.offline) return { label: `Sin conexión${waiting}`, tone: 'warning' };
   if (pending > 0) return { label: count(pending, 'pendiente'), tone: 'info' };
-  return { label: `Sincronizado · ${ago(status.lastSyncAt, now)}`, tone: 'success' };
+  return { label: compact ? 'Al día' : `Sincronizado · ${ago(status.lastSyncAt, now)}`, tone: 'success' };
 }
 
 export function ago(instant: string, now: Date): string {

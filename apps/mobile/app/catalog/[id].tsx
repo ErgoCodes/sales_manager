@@ -22,7 +22,8 @@ import {
 import { Radius, Shadows } from "@/constants/theme";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { calculateTransferPrice } from "@monaco/domain";
-import { isNearExpiration, isStagnant } from "@monaco/domain";
+import { getLink } from "@/db/sync/state";
+import { productAlerts } from "@/lib/product-alerts";
 import { safeWrite } from "@/lib/safe-write";
 
 const positivePrice = (msg: string) =>
@@ -113,9 +114,13 @@ export default function ProductFormScreen() {
       setCurrentStock(stock);
       setDiscountPct(Number(pctStr ?? 15));
       setTransferSurchargePct(Number(surchargeStr ?? 10));
+      const alerts = productAlerts(
+        { stock, lastSaleDate, expirationDate: p.expirationDate },
+        getLink() !== null
+      );
       setStagnantInfo({
-        stagnant: isStagnant({ stock, lastSaleDate }),
-        nearExpiration: isNearExpiration({ expirationDate: p.expirationDate }),
+        stagnant: alerts.isStagnant,
+        nearExpiration: alerts.isNearExpiration,
       });
     })();
   }, [id, isNew, reset]);

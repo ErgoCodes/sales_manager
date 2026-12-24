@@ -24,6 +24,14 @@ it.each([
   expect(syncBadge(status(overrides), NOW)).toEqual({ label, tone });
 });
 
+it.each([
+  [{}, 'Al día'],
+  [{ offline: true, pending: 3 }, 'Sin conexión · 3'],
+  [{ pending: 3 }, '3 pendientes'],
+])('compact badge %j', (overrides, label) => {
+  expect(syncBadge(status(overrides), NOW, true)?.label).toBe(label);
+});
+
 it('a register that is not linked shows nothing', () => expect(syncBadge({ linked: false })).toBeNull());
 
 it('tells how long ago', () => {

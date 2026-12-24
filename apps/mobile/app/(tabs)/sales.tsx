@@ -208,7 +208,7 @@ export default function SalesScreen() {
                 </Text>
                 <Text
                   style={{ fontVariant: ["tabular-nums"] }}
-                  className="text-[11px] text-semantic-cash font-semibold"
+                  className="text-[11px] text-cash font-semibold"
                 >
                   +{formatCurrency(item.totalProfit)}
                 </Text>

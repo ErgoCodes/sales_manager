@@ -7,6 +7,7 @@ import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SyncBadge } from '@/components/sync/sync-badge';
 import { useAppColors } from '@/hooks/use-app-colors';
+import { useSyncStatus } from '@/lib/sync/react';
 import { CONFIG_KEYS, getConfig } from '@/db/config';
 
 interface HeaderIconButtonProps {
@@ -33,6 +34,7 @@ function HeaderIconButton({ name, onPress, accessibilityLabel }: HeaderIconButto
 export default function TabLayout() {
   const c = useAppColors();
   const insets = useSafeAreaInsets();
+  const { linked } = useSyncStatus();
   const [businessName, setBusinessName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,6 +72,8 @@ export default function TabLayout() {
           title: 'Inicio',
           headerShown: true,
           headerTitle: businessName || 'Inicio',
+          // A long business name is cut before it reaches the sync badge.
+          headerTitleContainerStyle: { maxWidth: linked ? '45%' : '75%' },
           tabBarIcon: ({ color }) => <IconSymbol size={26} name="house.fill" color={color} />,
           headerRight: () => (
             <View className="flex-row items-center gap-2 mr-4">

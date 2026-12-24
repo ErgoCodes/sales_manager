@@ -7,7 +7,8 @@ import { useSyncStatus } from '@/lib/sync/react';
 
 /** State of the sync in the header of every tab. Nothing in a register that is not linked. */
 export function SyncBadge() {
-  const badge = syncBadge(useSyncStatus());
+  const status = useSyncStatus();
+  const badge = syncBadge(status);
   if (!badge) return null;
   return (
     <Pressable
@@ -17,7 +18,7 @@ export function SyncBadge() {
       onPress={() => router.push('/account/sync')}
       style={{ minHeight: 38, justifyContent: 'center' }}
     >
-      <Badge label={badge.label} tone={badge.tone} size="md" dot />
+      <Badge label={syncBadge(status, undefined, true)?.label ?? badge.label} tone={badge.tone} size="md" dot />
     </Pressable>
   );
 }
