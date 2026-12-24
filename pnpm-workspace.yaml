@@ -17,18 +17,22 @@ networkTimeout: '300000'
 fetchRetries: 8
 fetchRetryMintimeout: 20000
 # Security fixes (pnpm audit) that the parents already accept but do not require yet.
-# Same major, except minimatch; remove an entry when its parent asks for that version or a later one.
+# Same major, except where noted; remove an entry when its parent asks for that version or a later one.
 overrides:
   '@xmldom/xmldom@0.9': ^0.9.12
   browserslist@4: ^4.28.7
   compression@1: ^1.8.2
   cross-spawn@7: ^7.1.1
-  glob@13: ^13.0.7
+  # Development tools only, one or more majors above what the parent asks for.
+  esbuild@<0.25: ^0.25.12
+  glob@10: ^14.0.6
+  glob@13: ^14.0.6
   js-yaml@5: ^5.4.1
-  # Build and lint tools only; the fix exists only in 11.
+  minimatch@9: 11.0.11
   minimatch@10: 11.0.11
   multer@2: ^2.5.0
   node-forge@1: ^1.4.4
+  parse5@7: ^8.1.1
   parse5@8: ^8.1.1
   shell-quote@1: ^1.11.0
   terser@5: ^5.51.3
