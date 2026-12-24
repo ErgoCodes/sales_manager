@@ -1,19 +1,39 @@
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 
 import type { SeededTenant } from './admin-fixtures';
 import { insertProduct } from './inventory-fixtures';
-import type { SalesFixtures } from './sales-fixtures';
 
 const SALES = 80_000;
 const PRODUCTS = 40;
 const DAYS = 90;
 
+/**
+ * Runs `work` in one superuser transaction with the foreign-key triggers off. The rows are consistent
+ * by construction, and checking them one by one dominated the seed: PostgreSQL caches the plan of each
+ * foreign-key check while the referenced tables are still empty (a sequential scan), so the cost grew
+ * with the square of the volume and overran the hook timeout on CI. CHECK constraints still apply.
+ */
+async function withoutRowChecks(admin: Pool, work: (client: PoolClient) => Promise<void>): Promise<void> {
+  const client = await admin.connect();
+  try {
+    await client.query('begin');
+    await client.query(`set local session_replication_role = 'replica'`);
+    await work(client);
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 /** ≈ 200 000 lines: 80 000 sales of 1–4 lines (mean 2.5), plus weekly entries, losses and 1% reversed sales. */
-export async function seedReportVolume(admin: Pool, fx: SalesFixtures, tenant: SeededTenant): Promise<number> {
+export async function seedReportVolume(admin: Pool, tenant: SeededTenant): Promise<number> {
   const products: string[] = [];
   for (let i = 0; i < PRODUCTS; i++) products.push(await insertProduct(admin, tenant.id, `Producto ${String(i).padStart(2, '0')}`));
   const [l1, l2] = tenant.locations;
-  await fx.inTenant(tenant.id, async (c) => {
+  await withoutRowChecks(admin, async (c) => {
     const params = [tenant.id, products, [l1, l2], tenant.owner, SALES, DAYS];
     await c.query(
       `insert into location_products (tenant_id, location_id, product_id, average_cost)

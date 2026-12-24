@@ -21,7 +21,6 @@ import { loginAs, resetAll, type SeededTenant, Seeder, Session } from './admin-f
 import { createAuthApp, freshIp } from './auth-fixtures';
 import { adminPool, appDatabase } from './helpers';
 import { seedReportVolume } from './reports-volume';
-import { SalesFixtures } from './sales-fixtures';
 
 /*
  * Performance budget of the reports (SP4 spec, "Presupuesto de rendimiento"; ADR 0007,
@@ -45,25 +44,21 @@ const dialect = new PgDialect();
 
 let app: NestExpressApplication;
 let admin: Pool;
-let fx: SalesFixtures;
 let tenant: SeededTenant;
 let owner: Session;
 
 beforeAll(async () => {
   admin = adminPool();
-  fx = new SalesFixtures();
   app = await createAuthApp();
   await resetAll(admin);
   tenant = await new Seeder(admin).tenant('perf');
-  const lines = await seedReportVolume(admin, fx, tenant);
+  const lines = await seedReportVolume(admin, tenant);
   expect(lines).toBeGreaterThan(190_000);
   owner = await loginAs(app, `owner@perf.example`);
-  // Seeding ≈ 200 000 lines takes 4–7 minutes on a CI runner.
-}, 600_000);
+}, 300_000);
 afterAll(async () => {
   await app.close();
   await resetAll(admin);
-  await fx.end();
   await admin.end();
 }, 300_000);
 
