@@ -22,3 +22,17 @@ packageExtensions:
   '@hookform/resolvers@3':
     dependencies:
       zod: ^3.23.8
+# Security fixes (pnpm audit) that the parents already accept but do not require yet.
+# Same major always; remove an entry when its parent asks for that version or a later one.
+overrides:
+  '@xmldom/xmldom@0.9': ^0.9.12
+  browserslist@4: ^4.28.7
+  compression@1: ^1.8.2
+  cross-spawn@7: ^7.1.1
+  js-yaml@5: ^5.4.1
+  multer@2: ^2.5.0
+  node-forge@1: ^1.4.4
+  shell-quote@1: ^1.11.0
+  terser@5: ^5.51.3
+  vite@8: ~8.3.7
+  ws@7: ^7.5.14
