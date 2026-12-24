@@ -159,7 +159,14 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                   <TableCell>{formatQuantity(item.lowStockThreshold)}</TableCell>
                   {showCost ? <TableCell>{formatAverageCost(item.averageCost)}</TableCell> : null}
                   <TableCell className="space-x-1">
-                    {item.isLow ? <StatusBadge tone="danger">Bajo stock</StatusBadge> : null}
+                    {/* Offline registers sold more than the location had: an entry or a count is missing (ADR 0009). */}
+                    {item.quantity < 0 ? (
+                      <Link href={`/inventario/movimientos${at}&productId=${item.productId}`} title="Se vendió sin conexión más de lo que había. Registra la entrada que falta o un ajuste." className="rounded-md underline-offset-4 hover:underline">
+                        <StatusBadge tone="danger">Revisar</StatusBadge>
+                      </Link>
+                    ) : item.isLow ? (
+                      <StatusBadge tone="danger">Bajo stock</StatusBadge>
+                    ) : null}
                     {item.archivedAt ? <StatusBadge tone="neutral">Archivado</StatusBadge> : null}
                   </TableCell>
                 </TableRow>

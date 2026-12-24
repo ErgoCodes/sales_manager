@@ -69,6 +69,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                 <TableHead>Dispositivo</TableHead>
                 <TableHead>Plataforma</TableHead>
                 <TableHead>Último uso (UTC)</TableHead>
+                <TableHead>Sincronización (UTC)</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
@@ -82,6 +83,12 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                   </TableCell>
                   <TableCell>{device.platform}</TableCell>
                   <TableCell>{formatDateTime(device.lastSeenAt)}</TableCell>
+                  <TableCell>
+                    {device.lastSyncAt ? formatDateTime(device.lastSyncAt) : '—'}
+                    {device.pendingOperations ? (
+                      <StatusBadge tone="warning" className="ml-2">{`${device.pendingOperations} ${device.pendingOperations === 1 ? 'pendiente' : 'pendientes'}`}</StatusBadge>
+                    ) : null}
+                  </TableCell>
                   <TableCell>{device.revokedAt ? <StatusBadge tone="neutral">Revocado</StatusBadge> : <StatusBadge tone="success">Activo</StatusBadge>}</TableCell>
                   <TableCell className="text-right">
                     {device.revokedAt ? null : (
@@ -100,7 +107,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                 </TableRow>
               ))}
               {list.data.items.length === 0 ? (
-                <TableEmpty colSpan={5} title="No hay dispositivos para mostrar." />
+                <TableEmpty colSpan={6} title="No hay dispositivos para mostrar." />
               ) : null}
             </TableBody>
           </Table>

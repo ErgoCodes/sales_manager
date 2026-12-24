@@ -32,7 +32,7 @@ const location = { id: ID, name: 'Centro', code: 'CEN', archivedAt: null, create
 const role = { id: ID, key: null, name: 'Supervisor', isSystem: false, permissions: ['sales:create'], createdAt: '2026-11-01T00:00:00.000Z' };
 const owner = { ...role, id: '018f0000-0000-7000-8000-000000000002', key: 'owner', name: 'Propietario', isSystem: true };
 const user = { id: ID, email: 'ana@example.com', displayName: 'Ana', status: 'active', mustChangePassword: true, createdAt: '2026-11-01T00:00:00.000Z' };
-const device = { id: ID, userId: ID, label: 'Chrome', platform: 'web', createdAt: '2026-11-01T00:00:00.000Z', lastSeenAt: null, revokedAt: null, current: true };
+const device = { id: ID, userId: ID, label: 'Chrome', platform: 'web', createdAt: '2026-11-01T00:00:00.000Z', lastSeenAt: null, revokedAt: null, current: true, lastSyncAt: null, pendingOperations: null };
 
 beforeEach(() => {
   getMe.mockReset();
@@ -126,6 +126,14 @@ describe('user assignments page', () => {
 });
 
 describe('devices page', () => {
+  it('shows when a register synced last and what it still had to send', async () => {
+    asUser();
+    callApi.mockResolvedValue(page([{ ...device, lastSyncAt: '2026-11-20T15:30:00.000Z', pendingOperations: 3 }, { ...device, lastSyncAt: '2026-11-20T15:30:00.000Z', pendingOperations: 0 }]));
+    const out = await html(DevicesPage({ searchParams: search() }));
+    expect(out).toContain('Sincronización (UTC)');
+    expect(out.match(/pendientes?</g)).toEqual(['pendientes<']);
+  });
+
   it('a regular user only sees their own devices, without the other-user filter', async () => {
     asUser('sales:create');
     callApi.mockResolvedValue(page([device]));
