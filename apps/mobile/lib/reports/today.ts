@@ -161,16 +161,16 @@ export interface TodayView {
 
 const LOCALE = 'es-CU';
 
-function money(minor: number, currency: string): string {
+export function money(minor: number, currency: string): string {
   return `${formatCurrency(fromMinorUnits(minor))} ${currency}`;
 }
 
-function quantity(value: number): string {
+export function quantity(value: number): string {
   return value.toLocaleString(LOCALE, { maximumFractionDigits: 3 });
 }
 
 /** `HH:mm` of an instant in the tenant time zone; the device zone if the runtime lacks it. */
-function clockTime(iso: string, timeZone: string): string {
+export function clockTime(iso: string, timeZone: string): string {
   const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   try {
     return new Intl.DateTimeFormat(LOCALE, { ...options, timeZone }).format(new Date(iso));
@@ -180,7 +180,7 @@ function clockTime(iso: string, timeZone: string): string {
 }
 
 /** `YYYY-MM-DD` (a local day, never an instant) as `DD/MM/YYYY`. */
-function localDay(date: string): string {
+export function localDay(date: string): string {
   const [year, month, day] = date.split('-');
   return `${day}/${month}/${year}`;
 }

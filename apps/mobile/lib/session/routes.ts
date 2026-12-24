@@ -1,9 +1,9 @@
 import type { SessionState } from './session';
 
-export type AccountRoute = '/account' | '/account/login' | '/account/change-password' | '/account/today';
+export type AccountRoute = '/account' | '/account/login' | '/account/change-password' | '/account/today' | '/account/dashboard';
 
 /** Screens a signed-in session may be on; `accountRouteFor` sends it to the first one. */
-const SIGNED_IN_ROUTES: readonly AccountRoute[] = ['/account', '/account/today'];
+const SIGNED_IN_ROUTES: readonly AccountRoute[] = ['/account', '/account/today', '/account/dashboard'];
 
 /**
  * Where the account section must be for a session state; `null` while there is nothing

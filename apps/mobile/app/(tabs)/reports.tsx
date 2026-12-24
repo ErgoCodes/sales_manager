@@ -5,6 +5,8 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { Badge } from "@/components/ui/badge";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { canViewDashboard } from "@/lib/reports/dashboard";
+import { useSession } from "@/lib/session/react";
 
 type IconName = Parameters<typeof IconSymbol>[0]["name"];
 
@@ -56,12 +58,24 @@ function ReportCard({
 }
 
 export default function ReportsScreen() {
+  const session = useSession();
+  // The business-wide dashboard (server data) for whoever may see it; the cards below are this phone's data.
+  const showDashboard = session.status === "signedIn" && canViewDashboard(session.me);
   return (
     <ScrollView
       className="flex-1 bg-background"
       contentContainerClassName="p-4 gap-3"
       showsVerticalScrollIndicator={false}
     >
+      {showDashboard ? (
+        <ReportCard
+          icon="chart.bar.fill"
+          title="Tablero del negocio"
+          subtitle="Ventas, utilidad e inventario de todos tus puntos"
+          delay={0}
+          onPress={() => router.push("/account/dashboard")}
+        />
+      ) : null}
       <ReportCard
         icon="chart.bar.fill"
         title="Reporte diario"

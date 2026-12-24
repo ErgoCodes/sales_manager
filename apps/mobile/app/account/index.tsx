@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { useAppColors } from '@/hooks/use-app-colors';
+import { canViewDashboard } from '@/lib/reports/dashboard';
 import { session } from '@/lib/session';
 import { useSession } from '@/lib/session/react';
 
@@ -37,7 +38,10 @@ function AccountDetails() {
         <Text variant="overline">Negocio</Text>
         <Text variant="heading">{tenant.name}</Text>
       </Card>
-      <Button label="Hoy" icon="chart.bar.fill" onPress={() => router.push('/account/today')} />
+      {canViewDashboard(state.me) ? (
+        <Button label="Tablero" icon="chart.bar.fill" onPress={() => router.push('/account/dashboard')} />
+      ) : null}
+      <Button label="Hoy" icon="chart.bar.fill" variant={canViewDashboard(state.me) ? 'soft' : undefined} onPress={() => router.push('/account/today')} />
       <Button label="Cerrar sesión" variant="destructive" onPress={handleLogout} loading={signingOut} />
     </ScrollView>
   );
