@@ -7,7 +7,7 @@ export function LogoutButton() {
     <form method="post" action="/logout">
       <Button type="submit" variant="ghost" size="sm">
         <LogOut aria-hidden />
-        Cerrar sesión
+        <span className="sr-only sm:not-sr-only">Cerrar sesión</span>
       </Button>
     </form>
   );

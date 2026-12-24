@@ -21,7 +21,7 @@ describe('PermissionMatrix', () => {
   it('read-only mode disables the checkboxes and submits nothing', () => {
     const html = renderToStaticMarkup(<PermissionMatrix initial={['sales:create']} readOnly idPrefix="t" />);
     expect(html).not.toContain('name="permissions"');
-    expect(html.match(/<button[^>]*disabled=""/g)?.length).toBe(PERMISSIONS.length);
+    expect(html.match(/<input[^>]*type="checkbox"[^>]*disabled=""/g)?.length).toBe(PERMISSIONS.length);
   });
 
   it('checking and unchecking updates the submitted permissions', () => {

@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorNotice, NoAccess } from '@/components/admin/page-state';
-import { Badge } from '@/components/ui/badge';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { listAll } from '@/lib/api/list-all';
 import { getMe } from '@/lib/api/me';
 import { parseId } from '@/lib/admin/form-ids';
 import { canAny } from '@/lib/permissions';
 import { AssignmentsEditor } from './assignments-editor';
+import { StatusBadge } from '@/components/ui/status-badge';
 
 export const metadata: Metadata = { title: 'Asignaciones' };
 
@@ -32,12 +32,12 @@ export default async function UserAssignmentsPage({ params }: { params: Promise<
         ← Usuarios
       </Link>
       <div className="flex items-center gap-2">
-        <h1 className="text-2xl font-semibold">{user.data.displayName}</h1>
-        {user.data.status === 'active' ? <Badge>Activo</Badge> : <Badge variant="secondary">Desactivado</Badge>}
+        <h1 className="text-2xl font-semibold tracking-tight">{user.data.displayName}</h1>
+        {user.data.status === 'active' ? <StatusBadge tone="success">Activo</StatusBadge> : <StatusBadge tone="neutral">Desactivado</StatusBadge>}
       </div>
-      <p className="text-sm opacity-70">{user.data.email}</p>
+      <p className="text-sm text-muted-foreground">{user.data.email}</p>
       <h2 className="text-lg font-medium">Asignaciones</h2>
-      <p className="text-sm opacity-70">Cada asignación da un rol en todo el negocio o solo en los puntos de venta elegidos. Guardar reemplaza todas las asignaciones del usuario.</p>
+      <p className="text-sm text-muted-foreground">Cada asignación da un rol en todo el negocio o solo en los puntos de venta elegidos. Guardar reemplaza todas las asignaciones del usuario.</p>
       <AssignmentsEditor userId={id} roles={roles.data} locations={locations.data.filter((l) => !l.archivedAt)} initial={user.data.assignments} />
     </div>
   );

@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { uuidv7 } from '@monaco/contracts';
 import { ErrorNotice, NoAccess } from '@/components/admin/page-state';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableEmpty } from '@/components/ui/table-empty';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { getMe } from '@/lib/api/me';
 import { parseId } from '@/lib/admin/form-ids';
@@ -47,7 +49,7 @@ export default async function InventoryDocumentPage({ params, searchParams }: { 
         ← Movimientos
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{DOCUMENT_KIND_LABELS[doc.kind]}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{DOCUMENT_KIND_LABELS[doc.kind]}</h1>
         {canReverseDocument(me.data.permissions, doc) ? (
           <ReverseDocument
             documentId={doc.id}
@@ -59,9 +61,9 @@ export default async function InventoryDocumentPage({ params, searchParams }: { 
       </div>
 
       {reversed ? (
-        <p role="status" className="rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-800">
+        <InlineAlert variant="success">
           Documento revertido.
-        </p>
+        </InlineAlert>
       ) : null}
 
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
@@ -121,9 +123,7 @@ export default async function InventoryDocumentPage({ params, searchParams }: { 
             </TableRow>
           ))}
           {doc.movements.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={showCost ? 5 : 4}>No hay líneas visibles en tus puntos de venta.</TableCell>
-            </TableRow>
+            <TableEmpty colSpan={showCost ? 5 : 4} title="No hay líneas visibles en tus puntos de venta." />
           ) : null}
         </TableBody>
       </Table>

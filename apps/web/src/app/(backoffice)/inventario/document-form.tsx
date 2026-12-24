@@ -227,7 +227,7 @@ export function InventoryDocumentForm({ kind, documentId, locationId, destinatio
             </div>
           );
         })}
-        {shown('lines', errors?.lines) ? <p className="text-xs text-red-600">{errors?.lines}</p> : null}
+        {shown('lines', errors?.lines) ? <p className="text-xs text-destructive">{errors?.lines}</p> : null}
         <Button type="button" variant="outline" size="sm" onClick={addLine} disabled={lines.length >= MAX_DOCUMENT_LINES}>
           Agregar línea
         </Button>
@@ -254,7 +254,7 @@ export function InventoryDocumentForm({ kind, documentId, locationId, destinatio
 
 function FieldError({ id, error }: { id: string; error: string | undefined }) {
   return error ? (
-    <p id={`${id}-error`} className="text-xs text-red-600">
+    <p id={`${id}-error`} className="text-xs text-destructive">
       {error}
     </p>
   ) : null;

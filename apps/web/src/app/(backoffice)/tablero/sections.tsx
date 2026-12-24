@@ -32,7 +32,7 @@ export async function SummarySection({ data, filters }: Props) {
   const totals = currencies.find((t) => t.currency === pick(chosen, []));
   return (
     <DashboardCard title={TITLES.summary} actions={<CurrencyTabs currencies={currencies.map((t) => t.currency)} selected={totals?.currency} filters={filters} />}>
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted-foreground">
         {from === to ? `Día ${from}` : `Del ${from} al ${to}`} · zona {timeZone}
       </p>
       {totals ? <SummaryCards totals={totals} /> : <CardEmpty />}

@@ -34,10 +34,8 @@ test.describe.serial('owner onboards a new user', () => {
     await expect(row.getByText('Debe cambiar la contraseña')).toBeVisible();
     await row.getByRole('link', { name: 'Asignaciones' }).click();
     await page.getByRole('button', { name: 'Agregar asignación' }).click();
-    await page.getByRole('combobox', { name: 'Rol' }).click();
-    await page.getByRole('option', { name: 'Cashier' }).click();
-    await page.getByRole('combobox', { name: 'Alcance' }).click();
-    await page.getByRole('option', { name: 'Puntos de venta específicos' }).click();
+    await page.getByLabel('Rol', { exact: true }).selectOption('Cashier');
+    await page.getByLabel('Alcance').selectOption('Puntos de venta específicos');
     await page.getByLabel(location.name).check();
     await page.getByRole('button', { name: 'Guardar asignaciones' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Asignaciones guardadas.' })).toBeVisible();

@@ -1,8 +1,9 @@
 import { ErrorNotice } from '@/components/admin/page-state';
+import { CommandPalette } from '@/components/layout/command-palette';
 import { Brand, MobileNav, Sidebar } from '@/components/layout/sidebar';
 import { LogoutButton } from '@/components/logout-button';
 import { getMe } from '@/lib/api/me';
-import { navItemsFor } from '@/lib/navigation';
+import { commandsFor, navItemsFor } from '@/lib/navigation';
 
 const initials = (name: string) =>
   name
@@ -29,10 +30,14 @@ export default async function BackofficeLayout({ children }: { children: React.R
       <Sidebar items={items} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur md:px-8">
-          <div className="md:hidden">
+          <div className="flex items-center gap-1 md:hidden">
+            <MobileNav items={items} />
             <Brand />
           </div>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto md:ml-0">
+            <CommandPalette items={commandsFor(me.data.permissions)} />
+          </div>
+          <div className="flex items-center gap-3">
             <div className="flex items-center gap-2.5 text-sm">
               <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-muted text-xs font-semibold">
                 {initials(user.displayName)}
@@ -45,7 +50,6 @@ export default async function BackofficeLayout({ children }: { children: React.R
             <LogoutButton />
           </div>
         </header>
-        <MobileNav items={items} />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>
     </div>

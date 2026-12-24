@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getMe = vi.fn();
 vi.mock('@/lib/api/me', () => ({ getMe: () => getMe() }));
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
-vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push: vi.fn() }) }));
 
 import BackofficeLayout from '../layout';
 import { LocationFields } from '../puntos-de-venta/location-fields';

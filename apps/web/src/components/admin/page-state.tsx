@@ -1,8 +1,10 @@
+import { InlineAlert } from '@/components/ui/inline-alert';
+
 export function ErrorNotice({ message }: { message: string }) {
   return (
-    <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+    <InlineAlert variant="error">
       {message}
-    </p>
+    </InlineAlert>
   );
 }
 

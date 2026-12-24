@@ -22,7 +22,10 @@ export function PermissionMatrix({ initial, readOnly = false, idPrefix }: { init
             const id = `perm-${idPrefix}-${permission}`;
             return (
               <div key={permission} className="flex items-center gap-2">
-                <Checkbox id={id} checked={selected.includes(permission)} disabled={readOnly} onCheckedChange={(checked) => setSelected((cur) => togglePermission(cur, permission, checked === true))} />
+                <Checkbox id={id} checked={selected.includes(permission)} disabled={readOnly} onChange={(event) => {
+                    const { checked } = event.target;
+                    setSelected((cur) => togglePermission(cur, permission, checked));
+                  }} />
                 <Label htmlFor={id} className="font-normal">
                   {PERMISSION_LABELS[permission]}
                 </Label>

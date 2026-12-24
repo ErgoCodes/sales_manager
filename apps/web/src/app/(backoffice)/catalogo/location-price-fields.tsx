@@ -36,7 +36,7 @@ export function LocationPriceFields({ productId, locationId, currency, basePrice
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="locationId" value={locationId} />
       <input type="hidden" name="currency" value={currency} />
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted-foreground">
         Precio base: {formatMoney(basePrices.cash)} en efectivo, {formatMoney(basePrices.transfer)} por transferencia. Deja un campo vacío para usar el precio base.
       </p>
       <FormField id={cashId} label="Precio en efectivo del punto" error={error('cashPrice')}>

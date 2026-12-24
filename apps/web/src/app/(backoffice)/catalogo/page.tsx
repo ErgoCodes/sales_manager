@@ -4,10 +4,12 @@ import { CATEGORIES } from '@monaco/domain';
 import { FormDialog } from '@/components/admin/form-dialog';
 import { ErrorNotice, NoAccess } from '@/components/admin/page-state';
 import { Pager } from '@/components/admin/pager';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableEmpty } from '@/components/ui/table-empty';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { listAll } from '@/lib/api/list-all';
 import { getMe } from '@/lib/api/me';
@@ -66,7 +68,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Catálogo</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Catálogo</h1>
         {canWrite ? (
           <FormDialog trigger="Nuevo producto" triggerVariant="default" title="Nuevo producto" submitLabel="Crear" action={createProductAction}>
             <ProductFormFields showCost={canSeeCatalogCosts(grants)} />
@@ -76,13 +78,13 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
 
       <form method="get" action="/catalogo" className="flex flex-wrap items-end gap-3" aria-label="Filtros del catálogo">
         <div className="space-y-1">
-          <label htmlFor="catalog-q" className="text-sm font-medium">
+          <label htmlFor="catalog-q" className="block text-sm font-medium">
             Buscar
           </label>
           <Input id="catalog-q" name="q" defaultValue={q} placeholder="Nombre del producto" maxLength={200} className="w-56" />
         </div>
         <div className="space-y-1">
-          <label htmlFor="catalog-category" className="text-sm font-medium">
+          <label htmlFor="catalog-category" className="block text-sm font-medium">
             Categoría
           </label>
           <select id="catalog-category" name="category" defaultValue={category ?? ''} className={`${SELECT_CLASS} w-44`}>
@@ -95,7 +97,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="catalog-location" className="text-sm font-medium">
+          <label htmlFor="catalog-location" className="block text-sm font-medium">
             Precios de
           </label>
           <select id="catalog-location" name="locationId" defaultValue={locationId ?? ''} className={`${SELECT_CLASS} w-52`}>
@@ -108,7 +110,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           </select>
         </div>
         <label className="flex h-9 items-center gap-2 text-sm">
-          <input type="checkbox" name="archived" value="1" defaultChecked={includeArchived} />
+          <Checkbox name="archived" value="1" defaultChecked={includeArchived} />
           Incluir archivados
         </label>
         <Button type="submit" size="sm" variant="outline">
@@ -145,17 +147,15 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                   {showCosts ? <TableCell>{formatMoney(product.costPrice)}</TableCell> : null}
                   <TableCell>{formatMoney(product.effectiveCashPrice)}</TableCell>
                   <TableCell>{formatMoney(product.effectiveTransferPrice)}</TableCell>
-                  <TableCell>{product.archivedAt ? <Badge variant="secondary">Archivado</Badge> : <Badge>Activo</Badge>}</TableCell>
+                  <TableCell>{product.archivedAt ? <StatusBadge tone="neutral">Archivado</StatusBadge> : <StatusBadge tone="success">Activo</StatusBadge>}</TableCell>
                 </TableRow>
               ))}
               {list.data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={columns}>No hay productos para mostrar.</TableCell>
-                </TableRow>
+                <TableEmpty colSpan={columns} title="No hay productos para mostrar." />
               ) : null}
             </TableBody>
           </Table>
-          <Pager basePath="/catalogo" nextCursor={list.data.nextCursor} extraQuery={filters} />
+          <Pager basePath="/catalogo" cursor={search.cursor} nextCursor={list.data.nextCursor} extraQuery={filters} />
         </>
       )}
     </div>

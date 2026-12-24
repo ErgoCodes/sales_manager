@@ -12,7 +12,7 @@ export function UserFields() {
         <Label htmlFor="user-name">Nombre</Label>
         <Input id="user-name" name="displayName" maxLength={100} autoComplete="off" required />
       </div>
-      <p className="text-xs opacity-70">Se generará una contraseña temporal que verás una sola vez.</p>
+      <p className="text-xs text-muted-foreground">Se generará una contraseña temporal que verás una sola vez.</p>
     </>
   );
 }

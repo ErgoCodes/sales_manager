@@ -45,13 +45,13 @@ export default async function NewTransferPage({ searchParams }: { searchParams: 
         ← Inventario
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold">Registrar transferencia</h1>
-        <p className="text-sm opacity-70">Mueve mercancía del punto de origen al de destino en un solo paso.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Registrar transferencia</h1>
+        <p className="text-sm text-muted-foreground">Mueve mercancía del punto de origen al de destino en un solo paso.</p>
       </div>
 
       <form method="get" action="/inventario/transferencias/nueva" className="flex flex-wrap items-end gap-3" aria-label="Origen de la transferencia">
         <div className="space-y-1">
-          <label htmlFor="transfer-origin" className="text-sm font-medium">
+          <label htmlFor="transfer-origin" className="block text-sm font-medium">
             Origen
           </label>
           <select id="transfer-origin" name="locationId" defaultValue={origin.id} className={`${SELECT_CLASS} w-52`}>

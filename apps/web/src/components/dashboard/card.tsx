@@ -1,10 +1,11 @@
 import { Inbox } from 'lucide-react';
 import { ErrorNotice } from '@/components/admin/page-state';
+import { EmptyState } from '@/components/ui/empty-state';
 
 /** One dashboard card: its own heading, and its own loading, empty and error states (spec SP4). */
 export function DashboardCard({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="space-y-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs md:p-5">
+    <section aria-label={title} className="space-y-4 rounded-2xl border bg-card p-4 text-card-foreground shadow-xs md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold tracking-tight">{title}</h2>
         {actions}
@@ -30,12 +31,7 @@ export function CardLoading({ title }: { title: string }) {
 }
 
 export function CardEmpty({ message = 'No hay ventas en este período.' }: { message?: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-      <Inbox aria-hidden className="size-5" />
-      <p>{message}</p>
-    </div>
-  );
+  return <EmptyState compact icon={Inbox} title={message} className="rounded-2xl border border-dashed" />;
 }
 
 export function CardError({ message }: { message: string }) {

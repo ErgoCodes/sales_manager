@@ -10,9 +10,9 @@ export function FormField({ id, label, hint, error, children }: { id: string; la
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint ? <div className="text-xs opacity-70">{hint}</div> : null}
+      {hint ? <div className="text-xs text-muted-foreground">{hint}</div> : null}
       {error ? (
-        <p id={`${id}-error`} className="text-xs text-red-600">
+        <p id={`${id}-error`} className="text-xs text-destructive">
           {error}
         </p>
       ) : null}

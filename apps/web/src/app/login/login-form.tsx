@@ -1,10 +1,11 @@
 'use client';
 
-import { Eye, EyeOff } from 'lucide-react';
-import { useActionState, useRef, useState } from 'react';
+import { useActionState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import type { DemoAccount } from '@/lib/demo';
 import { loginAction, type FormState } from './actions';
 
@@ -13,15 +14,14 @@ export function LoginForm({ demoAccounts = [] }: { demoAccounts?: readonly DemoA
   const [state, action, pending] = useActionState<FormState, FormData>(loginAction, {});
   const email = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
-  const [showPassword, setShowPassword] = useState(false);
   const fill = (account: DemoAccount) => {
     if (email.current) email.current.value = account.email;
     if (password.current) password.current.value = account.password;
   };
   return (
-    <div className="w-full max-w-sm space-y-6">
+    <div className="space-y-6">
       {demoAccounts.length > 0 ? (
-        <section aria-labelledby="demo-accounts" className="space-y-2 rounded-lg border border-dashed p-3">
+        <section aria-labelledby="demo-accounts" className="space-y-2 rounded-2xl border border-dashed p-4">
           <h2 id="demo-accounts" className="text-sm font-semibold">
             Cuentas de la demo
           </h2>
@@ -43,27 +43,14 @@ export function LoginForm({ demoAccounts = [] }: { demoAccounts?: readonly DemoA
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Contraseña</Label>
-          <div className="relative">
-            <Input ref={password} id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required className="pr-10" />
-            {/* The name avoids "contraseña" so the field's label stays unique (e2e selects it by substring). */}
-            <button
-              type="button"
-              aria-label="Mostrar caracteres"
-              aria-controls="password"
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((shown) => !shown)}
-              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              {showPassword ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
-            </button>
-          </div>
+          <PasswordInput ref={password} id="password" name="password" autoComplete="current-password" required />
         </div>
         {state.error ? (
-          <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <InlineAlert variant="error">
             {state.error}
-          </p>
+          </InlineAlert>
         ) : null}
-        <Button type="submit" disabled={pending} className="w-full">
+        <Button type="submit" size="lg" disabled={pending} className="w-full">
           {pending ? 'Ingresando…' : 'Iniciar sesión'}
         </Button>
       </form>

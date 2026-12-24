@@ -77,14 +77,19 @@ describe('TemporaryPasswordNotice', () => {
 });
 
 describe('Pager and page notices', () => {
-  it('links to the next page with the cursor and keeps extra query params', () => {
-    const html = renderToStaticMarkup(<Pager basePath="/x" nextCursor="abc" extraQuery={{ userId: 'u1' }} />);
-    expect(html).toContain('href="/x?userId=u1&amp;cursor=abc"');
-    expect(html).toContain('href="/x?userId=u1"');
+  const pager = (cursor: string | undefined, nextCursor: string | null) =>
+    renderToStaticMarkup(<Pager basePath="/x" cursor={cursor} nextCursor={nextCursor} extraQuery={{ userId: 'u1' }} />);
+
+  it('links to the pages that exist, and keeps extra query params', () => {
+    const middle = pager('abc', 'def');
+    expect(middle).toContain('href="/x?userId=u1&amp;cursor=def"');
+    expect(middle).toContain('href="/x?userId=u1"');
+    expect(pager(undefined, 'abc')).not.toContain('Primera página');
+    expect(pager('abc', null)).not.toContain('Siguiente');
   });
 
-  it('omits "Siguiente" on the last page', () => {
-    expect(renderToStaticMarkup(<Pager basePath="/x" nextCursor={null} />)).not.toContain('Siguiente');
+  it('shows nothing when the list fits in one page', () => {
+    expect(pager(undefined, null)).toBe('');
   });
 
   it('renders alerts', () => {

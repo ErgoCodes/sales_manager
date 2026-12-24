@@ -1,9 +1,12 @@
 'use client';
 
+import { Info, PencilLine, TriangleAlert } from 'lucide-react';
 import { useActionState, useState, type ReactNode } from 'react';
 import type { ActionState } from '@/lib/action-state';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { InlineAlert } from '@/components/ui/inline-alert';
+import { cn } from '@/lib/utils';
 import { TemporaryPasswordNotice } from './temporary-password-notice';
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
@@ -25,7 +28,8 @@ export interface FormDialogProps {
 
 /**
  * Button + dialog + Server Action form. The form state lives inside the dialog content, so closing the
- * dialog unmounts it and discards any temporary password that was shown.
+ * dialog unmounts it and discards any temporary password that was shown. The layout is mc2ui's
+ * "Guarded Action Dialog" on Radix, which already owns the focus trap and the scroll lock.
  */
 export function FormDialog({ trigger, triggerVariant = 'outline', destructive, ...rest }: FormDialogProps) {
   const [open, setOpen] = useState(false);
@@ -50,16 +54,22 @@ function FormDialogBody({ title, description, submitLabel, action, children, des
     return next;
   }, {});
 
+  const Icon = destructive ? TriangleAlert : readOnly ? Info : PencilLine;
   return (
     <>
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        {description ? <DialogDescription>{description}</DialogDescription> : <DialogDescription className="sr-only">{title}</DialogDescription>}
-      </DialogHeader>
+      <div className="flex items-start gap-4 pr-6">
+        <span aria-hidden className={cn('flex size-11 shrink-0 items-center justify-center rounded-2xl border', destructive ? 'border-destructive/25 bg-destructive/10 text-destructive' : 'bg-muted')}>
+          <Icon className="size-5" />
+        </span>
+        <DialogHeader className="min-h-11 flex-1 justify-center gap-1 text-left">
+          <DialogTitle>{title}</DialogTitle>
+          {description ? <DialogDescription>{description}</DialogDescription> : <DialogDescription className="sr-only">{title}</DialogDescription>}
+        </DialogHeader>
+      </div>
       {state.temporaryPassword ? (
         <>
           <TemporaryPasswordNotice email={state.temporaryPassword.email} password={state.temporaryPassword.value} expiresAt={state.temporaryPassword.expiresAt} />
-          <DialogFooter>
+          <DialogFooter className="-mx-6 -mb-6 border-t bg-muted/40 px-6 py-4">
             <Button type="button" onClick={close}>
               Cerrar
             </Button>
@@ -69,11 +79,11 @@ function FormDialogBody({ title, description, submitLabel, action, children, des
         <form action={formAction} className="space-y-4">
           {children}
           {state.error ? (
-            <p role="alert" className="text-sm text-red-600">
+            <InlineAlert variant="error">
               {state.error}
-            </p>
+            </InlineAlert>
           ) : null}
-          <DialogFooter>
+          <DialogFooter className="-mx-6 -mb-6 border-t bg-muted/40 px-6 py-4">
             <Button type="button" variant="outline" onClick={close}>
               {readOnly ? 'Cerrar' : 'Cancelar'}
             </Button>

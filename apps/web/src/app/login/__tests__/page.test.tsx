@@ -19,13 +19,13 @@ describe('login page', () => {
   });
 
   it('renders the sidebar with the given entries', () => {
-    const html = renderToStaticMarkup(<Sidebar items={[{ href: '/roles', label: 'Roles' }]} />);
+    const html = renderToStaticMarkup(<Sidebar items={[{ href: '/roles', label: 'Roles', group: 'Administración' }]} />);
     expect(html).toContain('aria-label="Navegación principal"');
-    expect(html).toMatch(/<a[^>]*href="\/roles"[^>]*>.*?Roles<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/roles"[^>]*>.*?Roles<\/span><\/a>/);
   });
 
   it('marks the entry of the current section, including its sub-pages', () => {
-    const html = renderToStaticMarkup(<Sidebar items={[{ href: '/', label: 'Inicio' }, { href: '/roles', label: 'Roles' }]} />);
+    const html = renderToStaticMarkup(<Sidebar items={[{ href: '/', label: 'Inicio', group: 'General' }, { href: '/roles', label: 'Roles', group: 'Administración' }]} />);
     expect(html).toMatch(/<a[^>]*href="\/roles"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/roles"/);
     expect(html).not.toMatch(/<a[^>]*href="\/"[^>]*aria-current="page"/);
     expect(isActive('/', '/')).toBe(true);

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { FormDialog } from '@/components/admin/form-dialog';
 import { ErrorNotice, NoAccess } from '@/components/admin/page-state';
 import { Pager } from '@/components/admin/pager';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { getMe } from '@/lib/api/me';
@@ -23,7 +23,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Usuarios</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Usuarios</h1>
         <FormDialog trigger="Nuevo usuario" triggerVariant="default" title="Nuevo usuario" submitLabel="Crear" action={createUserAction}>
           <UserFields />
         </FormDialog>
@@ -47,8 +47,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <TableCell>{user.displayName}</TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell className="space-x-1">
-                    {user.status === 'active' ? <Badge>Activo</Badge> : <Badge variant="secondary">Desactivado</Badge>}
-                    {user.mustChangePassword ? <Badge variant="outline">Debe cambiar la contraseña</Badge> : null}
+                    {user.status === 'active' ? <StatusBadge tone="success">Activo</StatusBadge> : <StatusBadge tone="neutral">Desactivado</StatusBadge>}
+                    {user.mustChangePassword ? <StatusBadge tone="warning">Debe cambiar la contraseña</StatusBadge> : null}
                   </TableCell>
                   <TableCell className="space-x-2 text-right">
                     {canAssign ? (
@@ -71,7 +71,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               ))}
             </TableBody>
           </Table>
-          <Pager basePath="/usuarios" nextCursor={list.data.nextCursor} />
+          <Pager basePath="/usuarios" cursor={cursor} nextCursor={list.data.nextCursor} />
         </>
       )}
     </div>
