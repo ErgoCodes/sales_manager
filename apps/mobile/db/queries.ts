@@ -4,12 +4,16 @@ import { blendAverageCost, effectiveUnitCost, getProductThreshold, POSITIVE_MOVE
 import { type DbClient, getDb } from "./client";
 import { CONFIG_KEYS, getConfig } from "./config";
 import { expenses, products, sales, warehouseMovements } from "./schema";
+import { linkedStock } from './sync/state';
 
 /**
  * The `*In` functions run on the connection they receive, synchronously, so a
  * write can compute stock and cost inside its own transaction.
  */
 export function calculateStockIn(db: DbClient, productId: string): number {
+  const linked = linkedStock(db);
+  if (linked) return linked.get(productId) ?? 0;
+
   const [movRow] = db
     .select({
       total: sql<number>`COALESCE(SUM(CASE
@@ -42,6 +46,9 @@ export async function calculateStock(productId: string): Promise<number> {
 }
 
 export async function calculateAllStocks(): Promise<Map<string, number>> {
+  const linked = linkedStock(getDb());
+  if (linked) return linked;
+
   const movRows = await getDb()
     .select({
       productId: warehouseMovements.productId,

@@ -17,6 +17,7 @@ const TO = '2026-12-31';
 const dir = join(__dirname, '../../drizzle');
 const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
 const uuidMigration = files.find((f) => f.startsWith('0004_'))!;
+const syncMigration = files.find((f) => f.startsWith('0005_'))!;
 
 type Db = Database.Database;
 
@@ -98,6 +99,8 @@ describe('migración 0004: ids UUIDv7', () => {
   it('deja todos los reportes exactamente iguales', async () => {
     const db = legacyDb();
     seedLegacy(db);
+    // Only adds empty tables; today's stock queries need them to know the register is not linked.
+    apply(db, syncMigration);
     const before = await reports(db);
     apply(db, uuidMigration);
     expect(await reports(db)).toEqual(before);

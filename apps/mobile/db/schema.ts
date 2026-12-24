@@ -1,5 +1,9 @@
 import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
+import type { SaleSyncFlag, SyncOperation, SyncRejectionCode } from '@monaco/contracts';
+import type { StockDelta, SyncOperationStatus } from '@monaco/domain';
+import type { AggregateContent, AggregateKind } from '@monaco/sync';
+
 import { newId } from './ids';
 
 /**
@@ -102,6 +106,75 @@ export const configuration = sqliteTable('configuracion', {
   value: text('valor').notNull(),
 });
 
+/**
+ * Sync of a linked register (SP5, ADR 0009). `sync_state` has one row, and only once the
+ * register is linked: without it nothing below is used and the app works as it always did.
+ */
+export const syncState = sqliteTable('sync_state', {
+  id: integer('id').primaryKey(),
+  tenantId: text('tenant_id').notNull(),
+  tenantName: text('tenant_name').notNull(),
+  locationId: text('location_id').notNull(),
+  locationName: text('location_name').notNull(),
+  currency: text('currency').notNull(),
+  timeZone: text('time_zone').notNull(),
+  /** Last user whose session synced here: the author of what is recorded, online or not. */
+  userId: text('user_id').notNull(),
+  /** Effective permissions in the location; null until the first pull of a user who has just signed in. */
+  permissions: text('permissions', { mode: 'json' }).$type<string[]>(),
+  leaseId: text('lease_id'),
+  leaseExpiresAt: text('lease_expires_at'),
+  /** Server time of the snapshot in `productos` and `server_stock`. */
+  asOf: text('as_of').notNull(),
+  etag: text('etag'),
+  linkedAt: text('linked_at').notNull(),
+  lastSyncAt: text('last_sync_at').notNull(),
+});
+
+/** Signed leases that unsent operations still refer to. */
+export const syncLeases = sqliteTable('sync_leases', {
+  id: text('id').primaryKey(),
+  token: text('token').notNull(),
+  expiresAt: text('expires_at').notNull(),
+});
+
+/** Append-only queue: an operation changes state, it is never deleted. */
+export const syncOperations = sqliteTable(
+  'sync_operations',
+  {
+    seq: integer('seq').primaryKey({ autoIncrement: true }),
+    id: text('id').notNull().unique(),
+    /** `ventas.ticket_id` or `movimientos_almacen.id`. */
+    aggregateId: text('aggregate_id').notNull(),
+    kind: text('kind').$type<AggregateKind>().notNull(),
+    op: text('op', { mode: 'json' }).$type<SyncOperation>().notNull(),
+    result: text('result', { mode: 'json' }).$type<AggregateContent>(),
+    /** Local rows of `result`, in the order of its lines, to go back to it. */
+    rowIds: text('row_ids', { mode: 'json' }).$type<string[]>().notNull(),
+    status: text('status').$type<SyncOperationStatus>().notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    notBefore: text('not_before'),
+    appliedAt: text('applied_at'),
+    code: text('code').$type<SyncRejectionCode>(),
+    flags: text('flags', { mode: 'json' }).$type<SaleSyncFlag[]>().notNull(),
+    stockDeltas: text('stock_deltas', { mode: 'json' }).$type<StockDelta[]>().notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    aggregateIdx: index('idx_sync_operations_aggregate').on(table.aggregateId),
+    statusIdx: index('idx_sync_operations_status').on(table.status),
+    appliedIdx: index('idx_sync_operations_applied').on(table.appliedAt),
+  }),
+);
+
+/** Stock of the linked location as of `sync_state.as_of`. */
+export const serverStock = sqliteTable('server_stock', {
+  productId: text('product_id').primaryKey(),
+  quantity: real('quantity').notNull(),
+});
+
+export type SyncState = typeof syncState.$inferSelect;
+export type SyncOperationRow = typeof syncOperations.$inferSelect;
 export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
 

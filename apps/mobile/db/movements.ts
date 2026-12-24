@@ -2,7 +2,10 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import { type DbClient, getDb } from './client';
 import { recalculateAverageCostFromScratchIn, recalculateAverageCostIn } from './queries';
+import { newId } from './ids';
 import { products, warehouseMovements } from './schema';
+import { trackMovement } from './sync/log';
+import { getLink, occurredAtFor } from './sync/state';
 
 interface EntryData {
   productId: string;
@@ -18,6 +21,8 @@ function saveAverageCost(tx: DbClient, productId: string, averageCost: number): 
 }
 
 function refreshAverageCost(tx: DbClient, productId: string): void {
+  // The entries of other registers are missing here: the next pull brings the right average.
+  if (getLink(tx)) return;
   saveAverageCost(tx, productId, recalculateAverageCostFromScratchIn(tx, productId));
 }
 
@@ -30,6 +35,13 @@ function findProductId(tx: DbClient, movementId: string): string | undefined {
   return row?.productId;
 }
 
+/** Only a new date moves the instant: editing a quantity must not change when it happened. */
+function occurredAtChange(tx: DbClient, id: string, date: string | undefined): { occurredAt?: string | null } {
+  if (date === undefined) return {};
+  const [row] = tx.select({ date: warehouseMovements.date }).from(warehouseMovements).where(eq(warehouseMovements.id, id)).all();
+  return !row || row.date === date ? {} : { occurredAt: occurredAtFor(tx, date) };
+}
+
 export async function registerEntry(data: EntryData): Promise<void> {
   getDb().transaction((tx) => {
     // Antes del INSERT: el promedio mezcla con el stock que había sin esta entrada.
@@ -40,8 +52,11 @@ export async function registerEntry(data: EntryData): Promise<void> {
       data.unitCostPrice,
     );
 
+    const id = newId();
     tx.insert(warehouseMovements)
       .values({
+        id,
+        occurredAt: occurredAtFor(tx, data.date),
         productId: data.productId,
         type: 'entrada',
         quantity: data.quantity,
@@ -53,6 +68,7 @@ export async function registerEntry(data: EntryData): Promise<void> {
       .run();
 
     saveAverageCost(tx, data.productId, averageCost);
+    trackMovement(tx, id, true);
   });
 }
 
@@ -110,6 +126,7 @@ export async function updateEntry(
         quantity: data.quantity,
         unitCostPrice: data.unitCostPrice,
         date: data.date,
+        ...occurredAtChange(tx, id, data.date),
         notes: data.notes ?? null,
       })
       .where(eq(warehouseMovements.id, id))
@@ -117,6 +134,7 @@ export async function updateEntry(
 
     refreshAverageCost(tx, data.productId);
     if (previousProductId !== data.productId) refreshAverageCost(tx, previousProductId);
+    trackMovement(tx, id);
   });
 }
 
@@ -127,6 +145,7 @@ function setEntryCancelled(id: string, cancelled: boolean): void {
 
     tx.update(warehouseMovements).set({ cancelled }).where(eq(warehouseMovements.id, id)).run();
     refreshAverageCost(tx, productId);
+    trackMovement(tx, id);
   });
 }
 
@@ -158,14 +177,22 @@ interface OutflowData {
  * el costo congelado para valorar la pérdida en reportes (T-19).
  */
 export async function registerOutflow(data: OutflowData): Promise<void> {
-  await getDb().insert(warehouseMovements).values({
-    productId: data.productId,
-    type: data.type,
-    quantity: data.quantity,
-    date: data.date,
-    unitCostPrice: data.unitCostPrice,
-    salePrice: null,
-    notes: data.notes ?? null,
+  getDb().transaction((tx) => {
+    const id = newId();
+    tx.insert(warehouseMovements)
+      .values({
+        id,
+        occurredAt: occurredAtFor(tx, data.date),
+        productId: data.productId,
+        type: data.type,
+        quantity: data.quantity,
+        date: data.date,
+        unitCostPrice: data.unitCostPrice,
+        salePrice: null,
+        notes: data.notes ?? null,
+      })
+      .run();
+    trackMovement(tx, id, true);
   });
 }
 
@@ -181,7 +208,15 @@ export async function updateOutflow(
     notes: string | null;
   }>,
 ): Promise<void> {
-  await getDb().update(warehouseMovements).set(data).where(eq(warehouseMovements.id, id));
+  changeOutflow(id, data);
+}
+
+function changeOutflow(id: string, data: Partial<typeof warehouseMovements.$inferInsert>): void {
+  getDb().transaction((tx) => {
+    const values = { ...data, ...occurredAtChange(tx, id, data.date) };
+    const { length } = tx.update(warehouseMovements).set(values).where(eq(warehouseMovements.id, id)).returning({ id: warehouseMovements.id }).all();
+    if (length > 0) trackMovement(tx, id);
+  });
 }
 
 /** Devuelve una salida por su id (para edición T-15). */
@@ -211,12 +246,12 @@ export async function getOutflowById(id: string) {
 
 /** Soft-delete: marca la salida como anulada (T-15). */
 export async function cancelOutflow(id: string): Promise<void> {
-  await getDb().update(warehouseMovements).set({ cancelled: true }).where(eq(warehouseMovements.id, id));
+  changeOutflow(id, { cancelled: true });
 }
 
 /** Restaura una salida anulada (undo). */
 export async function restoreOutflow(id: string): Promise<void> {
-  await getDb().update(warehouseMovements).set({ cancelled: false }).where(eq(warehouseMovements.id, id));
+  changeOutflow(id, { cancelled: false });
 }
 
 export interface EntrySummary {

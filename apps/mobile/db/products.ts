@@ -3,6 +3,7 @@ import { and, eq, like } from 'drizzle-orm';
 import { getDb } from './client';
 import { calculateAllStocks } from './queries';
 import { type NewProduct, type Product, products } from './schema';
+import { assertCatalogIsLocal } from './sync/state';
 
 export type ProductWithStock = Product & { stock: number };
 
@@ -46,6 +47,7 @@ export async function getProduct(id: string): Promise<Product | undefined> {
 }
 
 export async function createProduct(data: ProductData): Promise<string> {
+  assertCatalogIsLocal();
   const [row] = await getDb()
     .insert(products)
     .values({
@@ -57,13 +59,16 @@ export async function createProduct(data: ProductData): Promise<string> {
 }
 
 export async function updateProduct(id: string, data: ProductData): Promise<void> {
+  assertCatalogIsLocal();
   await getDb().update(products).set(data).where(eq(products.id, id));
 }
 
 export async function archiveProduct(id: string): Promise<void> {
+  assertCatalogIsLocal();
   await getDb().update(products).set({ active: false }).where(eq(products.id, id));
 }
 
 export async function restoreProduct(id: string): Promise<void> {
+  assertCatalogIsLocal();
   await getDb().update(products).set({ active: true }).where(eq(products.id, id));
 }

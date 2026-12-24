@@ -6,6 +6,10 @@ import {
   products,
   saleSessions,
   sales,
+  serverStock,
+  syncLeases,
+  syncOperations,
+  syncState,
   warehouseMovements,
 } from '../schema';
 
@@ -16,6 +20,10 @@ export function resetDb() {
   getDb().delete(expenses).run();
   getDb().delete(products).run();
   getDb().delete(configuration).run();
+  getDb().delete(syncOperations).run();
+  getDb().delete(syncState).run();
+  getDb().delete(syncLeases).run();
+  getDb().delete(serverStock).run();
 }
 
 type ProductOverrides = Partial<{
