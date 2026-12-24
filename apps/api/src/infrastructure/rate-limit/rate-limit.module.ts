@@ -1,7 +1,7 @@
 import { isIP } from 'node:net';
 
-import { Module } from '@nestjs/common';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { applyDecorators, Module, SetMetadata, UseGuards } from '@nestjs/common';
+import { SkipThrottle, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import type { ExecutionContext } from '@nestjs/common';
 
 import type { Database } from '../db/database';
@@ -21,13 +21,15 @@ import { PostgresThrottlerStorage } from './postgres-throttler.storage';
 export const RATE_LIMITS = {
   ip: { limit: 30, ttl: 60_000, blockDuration: 60_000 },
   credential: { limit: 5, ttl: 5 * 60_000, blockDuration: 60_000 },
+  /** Per linked register (SP5): only on the routes marked with `@DeviceThrottle()`. */
+  device: { limit: 60, ttl: 60_000, blockDuration: 60_000 },
   /** Cap of the progressive backoff (blocks double per consecutive violation). */
   maxBlockMs: 15 * 60_000,
 } as const;
 
 interface TrackedRequest {
   clientIp?: string | null;
-  actor?: { userId: string };
+  actor?: { userId: string; deviceId?: string };
   body?: unknown;
 }
 
@@ -63,6 +65,22 @@ export function credentialTracker(req: TrackedRequest): string {
   return `${ipTracker(req)}|${identity}`;
 }
 
+export function deviceTracker(req: TrackedRequest): string {
+  return `device:${req.actor?.deviceId ?? 'unknown'}`;
+}
+
+const DEVICE_THROTTLE = 'rate-limit:device';
+
+/**
+ * Sync routes: limited per register instead of per IP or per user, because every register
+ * of a shop shares one IP. The `device` throttler skips every route without this mark.
+ */
+export const DeviceThrottle = () =>
+  applyDecorators(UseGuards(ThrottlerGuard), SkipThrottle({ ip: true, credential: true }), SetMetadata(DEVICE_THROTTLE, true));
+
+export const isDeviceRoute = (context: ExecutionContext): boolean =>
+  [context.getHandler(), context.getClass()].some((target) => Reflect.getMetadata(DEVICE_THROTTLE, target) === true);
+
 const tracker = (fn: (req: TrackedRequest) => string) => (req: Record<string, unknown>, _context: ExecutionContext) => fn(req);
 
 @Module({
@@ -74,6 +92,7 @@ const tracker = (fn: (req: TrackedRequest) => string) => (req: Record<string, un
         throttlers: [
           { name: 'ip', ...RATE_LIMITS.ip, getTracker: tracker(ipTracker) },
           { name: 'credential', ...RATE_LIMITS.credential, getTracker: tracker(credentialTracker) },
+          { name: 'device', ...RATE_LIMITS.device, getTracker: tracker(deviceTracker), skipIf: (context: ExecutionContext) => !isDeviceRoute(context) },
         ],
       }),
     }),
