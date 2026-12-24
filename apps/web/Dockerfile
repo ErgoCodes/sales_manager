@@ -8,8 +8,11 @@ ARG NODE_IMAGE=mirror.gcr.io/library/node:24-alpine@sha256:deb5d6677935319519001
 # ---- build: install the workspace slice the web app needs and compile it ----
 FROM ${NODE_IMAGE} AS build
 WORKDIR /repo
+# Without pnpm_config_verify_deps_before_run=false, `pnpm run` notices the workspace packages
+# this image does not install and starts a second, full install.
 ENV HUSKY=0 \
     CI=true \
+    pnpm_config_verify_deps_before_run=false \
     NEXT_TELEMETRY_DISABLED=1 \
     NEXT_OUTPUT=standalone
 RUN corepack enable
