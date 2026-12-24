@@ -35,7 +35,7 @@ export async function exportBackup(): Promise<void> {
     throw new Error('No se encontró la base de datos para respaldar.');
   }
 
-  const backupName = `respaldo_monaco_${format(new Date(), 'yyyy-MM-dd')}.db`;
+  const backupName = `respaldo_sales_manager_${format(new Date(), 'yyyy-MM-dd')}.db`;
   const backupFile = new File(Paths.cache, backupName);
   if (backupFile.exists) {
     // Reintentar el mismo día pisaría un respaldo previo con el mismo nombre.

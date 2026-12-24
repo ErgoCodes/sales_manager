@@ -293,7 +293,7 @@ export function createSession(deps: SessionDeps): Session {
           email,
           password,
           ...(deviceId ? { deviceId } : {}),
-          device: { label: `${PLATFORM_LABEL[deps.platform]} · Monaco`, platform: deps.platform },
+          device: { label: `${PLATFORM_LABEL[deps.platform]} · Sales Manager`, platform: deps.platform },
         },
       });
       if (!data) {

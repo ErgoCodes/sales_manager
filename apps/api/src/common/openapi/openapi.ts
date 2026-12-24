@@ -7,7 +7,7 @@ export const API_CONTRACT_VERSION = '0.1.0';
 
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('Mercado Mónaco API')
+    .setTitle('Sales Manager API')
     .setDescription('Back-office and sync API. Errors always use the `ErrorResponse` schema.')
     .setVersion(API_CONTRACT_VERSION)
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Access token (EdDSA JWT, 10 min)' })

@@ -2492,7 +2492,7 @@
     }
   },
   "info": {
-    "title": "Mercado Mónaco API",
+    "title": "Sales Manager API",
     "description": "Back-office and sync API. Errors always use the `ErrorResponse` schema.",
     "version": "0.1.0",
     "contact": {}

@@ -1,4 +1,4 @@
-# ROADMAP — Mercado Mónaco MVP
+# ROADMAP — Sales Manager MVP
 
 **Sistema de Gestión de Inventario y Ventas · Yamile · Versión 1.0 · Offline-First**
 
@@ -430,7 +430,7 @@
 
 > La red de seguridad del MVP. Sin esto, perder el teléfono = perder el negocio.
 
-- [x] Función exportar (`exportBackup` en `lib/backup.ts`): checkpoint WAL + copia de `db.sqlite` con fecha → `respaldo_monaco_2025-06-10.db`
+- [x] Función exportar (`exportBackup` en `lib/backup.ts`): checkpoint WAL + copia de `db.sqlite` con fecha → `respaldo_sales_manager_2025-06-10.db`
 - [x] Compartir archivo de respaldo con share sheet nativo (`expo-sharing`)
 - [x] Función restaurar (`pickAndValidateBackupFile` + `restoreBackup`): selector de archivo, valida header SQLite, reemplaza DB local
   - Diálogo de confirmación previo (acción irreversible)

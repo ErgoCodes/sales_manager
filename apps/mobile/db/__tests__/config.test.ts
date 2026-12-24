@@ -13,8 +13,8 @@ describe('db/config', () => {
     });
 
     it('returns the stored value once set', async () => {
-      await setConfig(CONFIG_KEYS.businessName, 'Mercado Mónaco');
-      expect(await getConfig(CONFIG_KEYS.businessName)).toBe('Mercado Mónaco');
+      await setConfig(CONFIG_KEYS.businessName, 'Mi negocio');
+      expect(await getConfig(CONFIG_KEYS.businessName)).toBe('Mi negocio');
     });
   });
 

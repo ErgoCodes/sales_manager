@@ -4,7 +4,7 @@
 
 # 01 · Estado del proyecto
 
-> Resumen ejecutivo del estado de **Mercado Mónaco MVP** a 2026-07-07, basado en [ROADMAP.md](../ROADMAP.md), el historial de git y una revisión del código.
+> Resumen ejecutivo del estado de **Sales Manager MVP** a 2026-07-07, basado en [ROADMAP.md](../ROADMAP.md), el historial de git y una revisión del código.
 
 ## Qué es la app
 

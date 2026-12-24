@@ -64,7 +64,7 @@ describe('login', () => {
     expect(api.callsTo('POST /auth/login')[0].body).toEqual({
       email: 'owner@demo.test',
       password: 'correct horse battery',
-      device: { label: 'Android · Monaco', platform: 'android' },
+      device: { label: 'Android · Sales Manager', platform: 'android' },
     });
     expect(secureStoreMock.setItemAsync).toHaveBeenCalledTimes(2);
     expect(secureStoreMock.setItemAsync).toHaveBeenCalledWith(REFRESH_TOKEN_KEY, 'refresh-1', SECURE_OPTIONS);
@@ -84,7 +84,7 @@ describe('login', () => {
 
     expect(api.callsTo('POST /auth/login')[0].body).toMatchObject({
       deviceId: DEVICE_ID,
-      device: { label: 'iOS · Monaco', platform: 'ios' },
+      device: { label: 'iOS · Sales Manager', platform: 'ios' },
     });
     expect(secureStoreData.get(DEVICE_ID_KEY)).toBe(OTHER_DEVICE_ID);
   });

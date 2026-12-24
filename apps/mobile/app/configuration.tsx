@@ -190,7 +190,7 @@ export default function ConfigurationScreen() {
                 setSaved(false);
               }}
               onBlur={onBlur}
-              placeholder="Mercado Mónaco"
+              placeholder="Mi negocio"
               error={errors.businessName?.message}
             />
           )}
