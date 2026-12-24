@@ -1,12 +1,16 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { blendAverageCost, effectiveUnitCost, getProductThreshold, POSITIVE_MOVEMENT_TYPES, weightedAverageCost } from "@monaco/domain";
-import { getDb } from "./client";
+import { type DbClient, getDb } from "./client";
 import { CONFIG_KEYS, getConfig } from "./config";
 import { expenses, products, sales, warehouseMovements } from "./schema";
 
-export async function calculateStock(productId: number): Promise<number> {
-  const [movRow] = await getDb()
+/**
+ * The `*In` functions run on the connection they receive, synchronously, so a
+ * write can compute stock and cost inside its own transaction.
+ */
+export function calculateStockIn(db: DbClient, productId: number): number {
+  const [movRow] = db
     .select({
       total: sql<number>`COALESCE(SUM(CASE
         WHEN ${warehouseMovements.type} IN (${sql.raw(POSITIVE_MOVEMENT_TYPES.map((type) => `'${type}'`).join(', '))}) THEN ${warehouseMovements.quantity}
@@ -19,16 +23,22 @@ export async function calculateStock(productId: number): Promise<number> {
         eq(warehouseMovements.productId, productId),
         eq(warehouseMovements.cancelled, false)
       )
-    );
+    )
+    .all();
 
-  const [saleRow] = await getDb()
+  const [saleRow] = db
     .select({
       total: sql<number>`COALESCE(SUM(${sales.quantity}), 0)`,
     })
     .from(sales)
-    .where(and(eq(sales.productId, productId), eq(sales.cancelled, false)));
+    .where(and(eq(sales.productId, productId), eq(sales.cancelled, false)))
+    .all();
 
   return (movRow?.total ?? 0) - (saleRow?.total ?? 0);
+}
+
+export async function calculateStock(productId: number): Promise<number> {
+  return calculateStockIn(getDb(), productId);
 }
 
 export async function calculateAllStocks(): Promise<Map<number, number>> {
@@ -61,20 +71,30 @@ export async function calculateAllStocks(): Promise<Map<number, number>> {
   return stock;
 }
 
+export function recalculateAverageCostIn(
+  db: DbClient,
+  productId: number,
+  newQuantity: number,
+  newCost: number
+): number {
+  const currentStock = calculateStockIn(db, productId);
+
+  const [prod] = db
+    .select({ averageCost: products.averageCost, costPrice: products.costPrice })
+    .from(products)
+    .where(eq(products.id, productId))
+    .all();
+
+  const currentAverageCost = prod ? effectiveUnitCost(prod) : 0;
+  return blendAverageCost(currentStock, currentAverageCost, newQuantity, newCost);
+}
+
 export async function recalculateAverageCost(
   productId: number,
   newQuantity: number,
   newCost: number
 ): Promise<number> {
-  const currentStock = await calculateStock(productId);
-
-  const [prod] = await getDb()
-    .select({ averageCost: products.averageCost, costPrice: products.costPrice })
-    .from(products)
-    .where(eq(products.id, productId));
-
-  const currentAverageCost = prod ? effectiveUnitCost(prod) : 0;
-  return blendAverageCost(currentStock, currentAverageCost, newQuantity, newCost);
+  return recalculateAverageCostIn(getDb(), productId, newQuantity, newCost);
 }
 
 /**
@@ -82,10 +102,11 @@ export async function recalculateAverageCost(
  * entradas activas del producto. Retorna el nuevo averageCost, o el
  * costPrice del producto si no hay entradas.
  */
-export async function recalculateAverageCostFromScratch(
+export function recalculateAverageCostFromScratchIn(
+  db: DbClient,
   productId: number
-): Promise<number> {
-  const entries = await getDb()
+): number {
+  const entries = db
     .select({
       quantity: warehouseMovements.quantity,
       unitCostPrice: warehouseMovements.unitCostPrice,
@@ -98,19 +119,26 @@ export async function recalculateAverageCostFromScratch(
         eq(warehouseMovements.cancelled, false)
       )
     )
-    .orderBy(warehouseMovements.date);
+    .orderBy(warehouseMovements.date)
+    .all();
 
   if (entries.length === 0) {
-    const [prod] = await getDb()
+    const [prod] = db
       .select({ costPrice: products.costPrice })
       .from(products)
-      .where(eq(products.id, productId));
+      .where(eq(products.id, productId))
+      .all();
     return prod?.costPrice ?? 0;
   }
 
   return weightedAverageCost(entries);
 }
 
+export async function recalculateAverageCostFromScratch(
+  productId: number
+): Promise<number> {
+  return recalculateAverageCostFromScratchIn(getDb(), productId);
+}
 
 export interface DailySummary {
   cash: number;

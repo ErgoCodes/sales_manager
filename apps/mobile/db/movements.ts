@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
-import { getDb } from './client';
-import { recalculateAverageCost, recalculateAverageCostFromScratch } from './queries';
+import { type DbClient, getDb } from './client';
+import { recalculateAverageCostFromScratchIn, recalculateAverageCostIn } from './queries';
 import { products, warehouseMovements } from './schema';
 
 interface EntryData {
@@ -13,27 +13,47 @@ interface EntryData {
   notes?: string | null;
 }
 
+function saveAverageCost(tx: DbClient, productId: number, averageCost: number): void {
+  tx.update(products).set({ averageCost }).where(eq(products.id, productId)).run();
+}
+
+function refreshAverageCost(tx: DbClient, productId: number): void {
+  saveAverageCost(tx, productId, recalculateAverageCostFromScratchIn(tx, productId));
+}
+
+function findProductId(tx: DbClient, movementId: number): number | undefined {
+  const [row] = tx
+    .select({ productId: warehouseMovements.productId })
+    .from(warehouseMovements)
+    .where(eq(warehouseMovements.id, movementId))
+    .all();
+  return row?.productId;
+}
+
 export async function registerEntry(data: EntryData): Promise<void> {
-  const newAverageCost = await recalculateAverageCost(
-    data.productId,
-    data.quantity,
-    data.unitCostPrice,
-  );
+  getDb().transaction((tx) => {
+    // Antes del INSERT: el promedio mezcla con el stock que había sin esta entrada.
+    const averageCost = recalculateAverageCostIn(
+      tx,
+      data.productId,
+      data.quantity,
+      data.unitCostPrice,
+    );
 
-  await getDb().insert(warehouseMovements).values({
-    productId: data.productId,
-    type: 'entrada',
-    quantity: data.quantity,
-    date: data.date,
-    unitCostPrice: data.unitCostPrice,
-    salePrice: data.salePrice ?? null,
-    notes: data.notes ?? null,
+    tx.insert(warehouseMovements)
+      .values({
+        productId: data.productId,
+        type: 'entrada',
+        quantity: data.quantity,
+        date: data.date,
+        unitCostPrice: data.unitCostPrice,
+        salePrice: data.salePrice ?? null,
+        notes: data.notes ?? null,
+      })
+      .run();
+
+    saveAverageCost(tx, data.productId, averageCost);
   });
-
-  await getDb()
-    .update(products)
-    .set({ averageCost: newAverageCost })
-    .where(eq(products.id, data.productId));
 }
 
 /** Devuelve una entrada por su id (para edición). */
@@ -66,7 +86,10 @@ export async function getEntryById(id: number) {
   return row ?? null;
 }
 
-/** Actualiza una entrada existente y recalcula el costo promedio del producto. */
+/**
+ * Actualiza una entrada existente y recalcula el costo promedio del producto.
+ * Si la entrada cambia de producto, también el del que la pierde.
+ */
 export async function updateEntry(
   id: number,
   data: {
@@ -77,62 +100,44 @@ export async function updateEntry(
     notes?: string | null;
   },
 ): Promise<void> {
-  await getDb()
-    .update(warehouseMovements)
-    .set({
-      productId: data.productId,
-      quantity: data.quantity,
-      unitCostPrice: data.unitCostPrice,
-      date: data.date,
-      notes: data.notes ?? null,
-    })
-    .where(eq(warehouseMovements.id, id));
+  getDb().transaction((tx) => {
+    const previousProductId = findProductId(tx, id);
+    if (previousProductId === undefined) return;
 
-  const newAvg = await recalculateAverageCostFromScratch(data.productId);
-  await getDb()
-    .update(products)
-    .set({ averageCost: newAvg })
-    .where(eq(products.id, data.productId));
+    tx.update(warehouseMovements)
+      .set({
+        productId: data.productId,
+        quantity: data.quantity,
+        unitCostPrice: data.unitCostPrice,
+        date: data.date,
+        notes: data.notes ?? null,
+      })
+      .where(eq(warehouseMovements.id, id))
+      .run();
+
+    refreshAverageCost(tx, data.productId);
+    if (previousProductId !== data.productId) refreshAverageCost(tx, previousProductId);
+  });
+}
+
+function setEntryCancelled(id: number, cancelled: boolean): void {
+  getDb().transaction((tx) => {
+    const productId = findProductId(tx, id);
+    if (productId === undefined) return;
+
+    tx.update(warehouseMovements).set({ cancelled }).where(eq(warehouseMovements.id, id)).run();
+    refreshAverageCost(tx, productId);
+  });
 }
 
 /** Soft-delete: marca la entrada como anulada y recalcula costo promedio. */
 export async function cancelEntry(id: number): Promise<void> {
-  const [row] = await getDb()
-    .select({ productId: warehouseMovements.productId })
-    .from(warehouseMovements)
-    .where(eq(warehouseMovements.id, id));
-  if (!row) return;
-
-  await getDb()
-    .update(warehouseMovements)
-    .set({ cancelled: true })
-    .where(eq(warehouseMovements.id, id));
-
-  const newAvg = await recalculateAverageCostFromScratch(row.productId);
-  await getDb()
-    .update(products)
-    .set({ averageCost: newAvg })
-    .where(eq(products.id, row.productId));
+  setEntryCancelled(id, true);
 }
 
 /** Restaura una entrada anulada y recalcula costo promedio. */
 export async function restoreEntry(id: number): Promise<void> {
-  const [row] = await getDb()
-    .select({ productId: warehouseMovements.productId })
-    .from(warehouseMovements)
-    .where(eq(warehouseMovements.id, id));
-  if (!row) return;
-
-  await getDb()
-    .update(warehouseMovements)
-    .set({ cancelled: false })
-    .where(eq(warehouseMovements.id, id));
-
-  const newAvg = await recalculateAverageCostFromScratch(row.productId);
-  await getDb()
-    .update(products)
-    .set({ averageCost: newAvg })
-    .where(eq(products.id, row.productId));
+  setEntryCancelled(id, false);
 }
 
 interface OutflowData {
