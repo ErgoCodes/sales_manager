@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #0F766E;
-  --color-primary-soft: #CCFBF1;
-  --color-background: #FAFAF9;
+  --color-primary: #2B2D42;
+  --color-primary-soft: #DFE5EA;
+  --color-background: #EDF2F4;
   --color-surface: #FFFFFF;
-  --color-surface-muted: #F1F5F9;
-  --color-text-strong: #0F172A;
-  --color-text-muted: #64748B;
-  --color-border: #E2E8F0;
-  --color-icon: #64748B;
-  --color-tab-default: #94A3B8;
+  --color-surface-muted: #E6ECF0;
+  --color-text-strong: #2B2D42;
+  --color-text-muted: #56607A;
+  --color-border: #D5DDE3;
+  --color-icon: #56607A;
+  --color-tab-default: #5F6A83;
 
-  --color-cash: #059669;
+  --color-cash: #047857;
   --color-cash-soft: #D1FAE5;
-  --color-transfer: #4F46E5;
-  --color-transfer-soft: #E0E7FF;
+  --color-transfer: #4F5D78;
+  --color-transfer-soft: #E1E7EE;
   --color-cost: #D97706;
   --color-cost-soft: #FEF3C7;
   --color-danger: #DC2626;
@@ -24,10 +24,12 @@
   --color-warning: #F59E0B;
   --color-warning-soft: #FEF3C7;
   --color-warning-dark: #92400E;
-  --color-neutral: #475569;
-  --color-neutral-soft: #F1F5F9;
+  --color-neutral: #56607A;
+  --color-neutral-soft: #E6ECF0;
   --color-low-stock-bg: #FFFBFB;
-  --color-teal-soft: #CCFBF1;
+  --color-toast: #2B2D42;
+  --color-toast-button: #454862;
+  --color-toast-action: #EDF2F4;
 
   --radius-sm: 8px;
   --radius-md: 12px;

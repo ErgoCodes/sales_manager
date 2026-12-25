@@ -234,7 +234,6 @@ export default function SalesHistoryScreen() {
           checked={showCancelled}
           onPress={() => setShowCancelled((v) => !v)}
           label="Mostrar anuladas"
-          activeColor="#0F766E"
         />
       </View>
 
@@ -325,10 +324,10 @@ export default function SalesHistoryScreen() {
                         borderRadius: Radius.full,
                         paddingHorizontal: 8,
                         paddingVertical: 2,
-                        backgroundColor: "#F3E8FF",
+                        backgroundColor: c.tintSoft,
                       }}
                     >
-                      <Text variant="caption" style={{ color: "#7E22CE" }}>
+                      <Text variant="caption" style={{ color: c.tint }}>
                         -{Math.round(item.discountPercent)}%
                       </Text>
                     </View>

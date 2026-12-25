@@ -9,6 +9,7 @@ import { Button, Text, View } from 'react-native';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Palette } from '@/constants/theme';
 import { initDb } from '@/db/client';
 import { exportBackup, protectBeforeMigration } from '@/lib/backup';
 import { useSessionLifecycle } from '@/lib/session/react';
@@ -45,7 +46,7 @@ export default function RootLayout() {
   if (backupError !== null) {
     return (
       <StartupMessage>
-        <Text style={{ textAlign: 'center', color: '#EF4444' }}>
+        <Text style={{ textAlign: 'center', color: Palette.light.danger }}>
           No pudimos guardar una copia de tus datos, así que no los actualizamos. Libera espacio en el
           teléfono y vuelve a abrir la aplicación. ({backupError})
         </Text>
@@ -63,7 +64,7 @@ function MigratedApp() {
   if (error) {
     return (
       <StartupMessage>
-        <Text style={{ textAlign: 'center', color: '#EF4444' }}>
+        <Text style={{ textAlign: 'center', color: Palette.light.danger }}>
           Error al preparar la base de datos: {error.message}
         </Text>
       </StartupMessage>

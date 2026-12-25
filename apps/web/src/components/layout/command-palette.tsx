@@ -88,7 +88,7 @@ export function CommandPalette({ items }: { items: readonly CommandItem[] }) {
         type="button"
         onClick={() => change(true)}
         aria-haspopup="dialog"
-        className="inline-flex size-9 items-center justify-center gap-2 rounded-lg border bg-background text-sm text-muted-foreground shadow-xs outline-none transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 md:w-64 md:justify-start md:px-3"
+        className="inline-flex size-9 items-center justify-center gap-2 rounded-lg border bg-card text-sm text-muted-foreground shadow-xs outline-none transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 md:w-64 md:justify-start md:px-3"
       >
         <Search aria-hidden className="size-4 shrink-0" />
         <span className="sr-only md:not-sr-only md:flex-1 md:text-left">Buscar o ir a…</span>

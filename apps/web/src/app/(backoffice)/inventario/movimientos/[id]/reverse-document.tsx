@@ -42,7 +42,7 @@ export function ReverseDocument({ documentId, reversalId, products, action }: Pr
             <Input id={notesId} name="notes" maxLength={MAX_NOTES_LENGTH} />
           </FormField>
           {state.error ? (
-            <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+            <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
               <p>{state.error}</p>
               {state.shortages?.length ? <ShortageList shortages={state.shortages} products={byId} /> : null}
             </div>

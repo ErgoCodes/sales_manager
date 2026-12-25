@@ -341,7 +341,6 @@ export default function NewSessionScreen() {
                 checked={discountExpanded}
                 onPress={() => setDiscountExpanded((v) => !v)}
                 label="Descuento"
-                activeColor="#9333EA"
               />
             ) : null}
 
@@ -577,10 +576,10 @@ export default function NewSessionScreen() {
                   paddingHorizontal: 8,
                   paddingVertical: 2,
                   marginRight: 8,
-                  backgroundColor: "#F3E8FF",
+                  backgroundColor: c.tintSoft,
                 }}
               >
-                <Text variant="caption" style={{ color: "#7E22CE" }}>
+                <Text variant="caption" style={{ color: c.tint }}>
                   -{Math.round(item.discountPercent)}%
                 </Text>
               </View>

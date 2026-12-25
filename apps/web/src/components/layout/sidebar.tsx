@@ -62,7 +62,7 @@ export function Sidebar({ items }: { items: readonly NavItem[] }) {
   return (
     <aside
       aria-label="Navegación principal"
-      className={cn('sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r bg-sidebar transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex', collapsed ? 'w-16' : 'w-60')}
+      className={cn('on-navy sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r bg-sidebar transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex', collapsed ? 'w-16' : 'w-60')}
     >
       <div className={cn('flex h-14 shrink-0 items-center gap-2 border-b px-3.5', collapsed ? 'justify-center' : 'justify-between')}>
         {collapsed ? null : <Brand />}
@@ -85,7 +85,7 @@ export function MobileNav({ items }: { items: readonly NavItem[] }) {
       <DialogTrigger aria-label="Abrir el menú" className={cn(ICON_BUTTON, 'md:hidden')}>
         <Menu aria-hidden className="size-5" />
       </DialogTrigger>
-      <DialogContent className="top-0 left-0 flex h-dvh w-72 max-w-[85%] translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-y-0 border-l-0 bg-sidebar p-0 starting:translate-y-0 starting:-translate-x-full starting:opacity-100 sm:max-w-72 md:hidden">
+      <DialogContent className="on-navy top-0 left-0 flex h-dvh max-h-dvh w-72 max-w-[85%] translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-y-0 border-l-0 bg-sidebar p-0 starting:translate-y-0 starting:-translate-x-full starting:opacity-100 sm:max-w-72 md:hidden">
         <DialogTitle className="flex h-14 shrink-0 items-center border-b px-4 text-base">Sales Manager</DialogTitle>
         <DialogDescription className="sr-only">Secciones del back-office</DialogDescription>
         <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto p-3">

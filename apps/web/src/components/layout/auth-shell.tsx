@@ -21,7 +21,7 @@ function Logo({ className }: { className: string }) {
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
-      <aside aria-label="Sales Manager" className="relative hidden overflow-hidden bg-neutral-950 text-white lg:block">
+      <aside aria-label="Sales Manager" className="relative hidden overflow-hidden bg-sidebar text-white lg:block">
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,0.16),transparent_45%),radial-gradient(circle_at_90%_90%,rgba(255,255,255,0.1),transparent_40%)]" />
         <div aria-hidden className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:48px_48px]" />
         <div className="relative flex h-full flex-col justify-between gap-10 p-10 xl:p-14">

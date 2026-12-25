@@ -189,7 +189,7 @@ export default function HomeScreen() {
             label="Catálogo"
             onPress={() => router.push("/catalog")}
             accent={c.tint}
-            bg={c.tealSoft}
+            bg={c.tintSoft}
           />
         </View>
       </Animated.View>

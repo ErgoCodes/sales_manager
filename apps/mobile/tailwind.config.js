@@ -25,7 +25,6 @@ module.exports = {
           neutral: 'var(--color-neutral)',
           'neutral-soft': 'var(--color-neutral-soft)',
           'low-stock-bg': 'var(--color-low-stock-bg)',
-          'teal-soft': 'var(--color-teal-soft)',
         },
         border: { DEFAULT: 'var(--color-border)' },
         'text-strong': 'var(--color-text-strong)',

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Label } from '@/components/ui/label';
 
 /** Native select styled like `Input`: posts with the form and needs no client-side portal. */
-export const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none md:text-sm focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+export const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-base shadow-xs outline-none md:text-sm focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 /** Label + control + optional hint + field error (announced and linked with `aria-describedby`). */
 export function FormField({ id, label, hint, error, children }: { id: string; label: string; hint?: ReactNode; error?: string; children: ReactNode }) {

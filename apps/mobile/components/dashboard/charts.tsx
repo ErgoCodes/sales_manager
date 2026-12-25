@@ -37,7 +37,7 @@ export function DailyColumns({ days }: { days: DayBar[] }) {
               <View
                 style={{
                   height: `${Math.max(d.salesRatio * 100, d.salesRatio > 0 ? 2 : 0)}%`,
-                  backgroundColor: active ? c.tint : c.tealSoft,
+                  backgroundColor: active ? c.tint : c.tintSoft,
                   borderTopLeftRadius: 4,
                   borderTopRightRadius: 4,
                   justifyContent: 'flex-end',

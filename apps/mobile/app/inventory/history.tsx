@@ -268,7 +268,7 @@ export default function EntryHistoryScreen() {
             bottom: 24,
             left: 16,
             right: 16,
-            backgroundColor: "#1E293B",
+            backgroundColor: c.toast,
             borderRadius: Radius.xl,
             padding: 14,
             flexDirection: "row",
@@ -286,13 +286,13 @@ export default function EntryHistoryScreen() {
             accessibilityRole="button"
             accessibilityLabel="Deshacer acción"
             style={{
-              backgroundColor: "#334155",
+              backgroundColor: c.toastButton,
               paddingVertical: 6,
               paddingHorizontal: 12,
               borderRadius: Radius.md,
             }}
           >
-            <Text style={{ color: c.tint, fontSize: 14, fontWeight: "700" }}>
+            <Text style={{ color: c.toastAction, fontSize: 14, fontWeight: "700" }}>
               Deshacer
             </Text>
           </Pressable>

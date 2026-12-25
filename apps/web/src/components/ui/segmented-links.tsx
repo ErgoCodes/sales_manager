@@ -24,7 +24,7 @@ export function SegmentedLinks({ label, items, className, scroll }: { label: str
           aria-current={item.active ? 'page' : undefined}
           className={cn(
             'rounded-md px-3 py-1 text-sm whitespace-nowrap text-muted-foreground outline-none transition-[color,background-color,box-shadow] duration-150 ease-out hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
-            'aria-[current=page]:bg-background aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-sm',
+            'aria-[current=page]:bg-card aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-sm',
           )}
         >
           {item.label}
