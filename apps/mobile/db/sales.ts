@@ -3,8 +3,11 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import type { CartItem } from '@/store';
 
 import { getDb } from './client';
+import { newId } from './ids';
 import { calculateAllStocks } from './queries';
 import { products, saleSessions, sales } from './schema';
+import { trackSale } from './sync/log';
+import { occurredAtFor } from './sync/state';
 
 export interface StockWarning {
   name: string;
@@ -16,7 +19,7 @@ export interface StockWarning {
 export async function verifySessionStock(
   items: CartItem[],
 ): Promise<StockWarning[]> {
-  const byProduct = new Map<number, { name: string; quantity: number }>();
+  const byProduct = new Map<string, { name: string; quantity: number }>();
   for (const item of items) {
     const existing = byProduct.get(item.productId);
     if (existing) {
@@ -62,7 +65,10 @@ export function registerSalesSession(
   cashPayment?: { amountReceived: number },
 ): number {
   return getDb().transaction((tx) => {
-    let sessionId: number | null = null;
+    // Todas las líneas de esta venta comparten ticket, haya o no cobro en efectivo.
+    const ticketId = newId();
+    const occurredAt = occurredAtFor(tx, date);
+    let sessionId: string | null = null;
 
     if (cashPayment && cashPayment.amountReceived > 0) {
       const cashTotal = items
@@ -72,6 +78,7 @@ export function registerSalesSession(
       const [session] = tx
         .insert(saleSessions)
         .values({
+          id: ticketId,
           date,
           cashTotal,
           amountReceived: cashPayment.amountReceived,
@@ -118,19 +125,22 @@ export function registerSalesSession(
           isCostSale: item.isCostSale ?? false,
           cancelled: false,
           sessionId,
+          ticketId,
+          occurredAt,
         })
         .run();
 
       inserted++;
     }
 
+    if (inserted > 0) trackSale(tx, ticketId, true);
     return inserted;
   });
 }
 
 export interface SaleWithProduct {
-  id: number;
-  productId: number;
+  id: string;
+  productId: string;
   productName: string;
   unitOfMeasure: string;
   quantity: number;
@@ -141,13 +151,13 @@ export interface SaleWithProduct {
   profit: number;
   date: string;
   cancelled: boolean;
-  sessionId: number | null;
+  sessionId: string | null;
   amountReceived: number | null;
   change: number | null;
 }
 
 interface ListSalesOptions {
-  productId?: number;
+  productId?: string;
   dateFrom?: string;
   dateTo?: string;
   includeCancelled?: boolean;
@@ -187,14 +197,21 @@ export async function listSales(opts: ListSalesOptions = {}): Promise<SaleWithPr
     .orderBy(desc(sales.date));
 }
 
+function setSaleCancelled(id: string, cancelled: boolean): void {
+  getDb().transaction((tx) => {
+    const [row] = tx.update(sales).set({ cancelled }).where(eq(sales.id, id)).returning({ ticketId: sales.ticketId }).all();
+    if (row) trackSale(tx, row.ticketId);
+  });
+}
+
 /** Soft delete: marks a sale as cancelled. Stock and reports adjust automatically. */
-export async function cancelSale(id: number): Promise<void> {
-  await getDb().update(sales).set({ cancelled: true }).where(eq(sales.id, id));
+export async function cancelSale(id: string): Promise<void> {
+  setSaleCancelled(id, true);
 }
 
 /** Reverts a cancellation (undo for the "deshacer" snackbar). */
-export async function restoreSale(id: number): Promise<void> {
-  await getDb().update(sales).set({ cancelled: false }).where(eq(sales.id, id));
+export async function restoreSale(id: string): Promise<void> {
+  setSaleCancelled(id, false);
 }
 
 export interface SaleChanges {
@@ -211,34 +228,37 @@ export interface SaleChanges {
  * NOT recomputed here — it is a historical snapshot of what was collected at
  * checkout, not a live total. Same applies to cancelSale/restoreSale.
  */
-export async function updateSale(id: number, changes: SaleChanges): Promise<void> {
-  const [current] = await getDb()
-    .select({
-      quantity: sales.quantity,
-      appliedPrice: sales.appliedPrice,
-      costAtSale: sales.costAtSale,
-      isCostSale: sales.isCostSale,
-    })
-    .from(sales)
-    .where(eq(sales.id, id));
+export async function updateSale(id: string, changes: SaleChanges): Promise<void> {
+  getDb().transaction((tx) => {
+    const [current] = tx
+      .select({
+        ticketId: sales.ticketId,
+        quantity: sales.quantity,
+        appliedPrice: sales.appliedPrice,
+        costAtSale: sales.costAtSale,
+        isCostSale: sales.isCostSale,
+      })
+      .from(sales)
+      .where(eq(sales.id, id))
+      .all();
 
-  if (!current) return;
+    if (!current) return;
 
-  const quantity = changes.quantity ?? current.quantity;
-  const appliedPrice = changes.appliedPrice ?? current.appliedPrice;
-  const profit = current.isCostSale
-    ? 0
-    : (appliedPrice - current.costAtSale) * quantity;
+    const quantity = changes.quantity ?? current.quantity;
+    const appliedPrice = changes.appliedPrice ?? current.appliedPrice;
+    const profit = current.isCostSale ? 0 : (appliedPrice - current.costAtSale) * quantity;
 
-  await getDb()
-    .update(sales)
-    .set({
-      quantity,
-      appliedPrice,
-      paymentMethod: changes.paymentMethod ?? undefined,
-      profit,
-    })
-    .where(eq(sales.id, id));
+    tx.update(sales)
+      .set({
+        quantity,
+        appliedPrice,
+        paymentMethod: changes.paymentMethod ?? undefined,
+        profit,
+      })
+      .where(eq(sales.id, id))
+      .run();
+    trackSale(tx, current.ticketId);
+  });
 }
 
 /**
@@ -276,7 +296,7 @@ export async function runAverageCostBackfill(): Promise<{
     })
     .from(products);
 
-  const productMap = new Map<number, { averageCost: number; costPrice: number | null }>();
+  const productMap = new Map<string, { averageCost: number; costPrice: number | null }>();
   for (const p of freshProducts) {
     productMap.set(p.id, { averageCost: p.averageCost, costPrice: p.costPrice });
   }

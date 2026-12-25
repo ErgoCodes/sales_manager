@@ -31,6 +31,7 @@ import {
   ADMIN_UNIT_OF_WORK,
   CLOCK,
   PASSWORD_HASHER,
+  PERMISSION_LEASE_SERVICE,
   PRE_AUTH_LOOKUP,
   REFRESH_TOKEN_CODEC,
   SECURITY_LOG,
@@ -40,6 +41,7 @@ import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher';
 import { DrizzleAdminUnitOfWork } from './infrastructure/drizzle-admin-unit-of-work';
 import { DrizzleTenantUnitOfWork } from './infrastructure/drizzle-tenant-unit-of-work';
 import { JoseAccessTokenService } from './infrastructure/jose-access-token.service';
+import { JosePermissionLeaseService } from './infrastructure/jose-permission-lease.service';
 import { PgPreAuthLookup } from './infrastructure/pg-pre-auth-lookup';
 import { PinoSecurityLog } from './infrastructure/pino-security-log';
 import { Sha256RefreshTokenCodec } from './infrastructure/sha256-refresh-token.codec';
@@ -64,6 +66,12 @@ import { systemClock } from './infrastructure/system-clock';
           { current: config.JWT_PRIVATE_JWK, previous: config.JWT_PREVIOUS_PUBLIC_JWK },
           { issuer: config.JWT_ISSUER, audience: config.JWT_AUDIENCE, ttlSeconds: AUTH_POLICY.accessTokenTtlSeconds },
         ),
+    },
+    {
+      provide: PERMISSION_LEASE_SERVICE,
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) =>
+        new JosePermissionLeaseService({ current: config.JWT_PRIVATE_JWK, previous: config.JWT_PREVIOUS_PUBLIC_JWK }, config.JWT_ISSUER),
     },
     { provide: REFRESH_TOKEN_CODEC, useFactory: () => new Sha256RefreshTokenCodec() },
     { provide: PRE_AUTH_LOOKUP, inject: [DATABASE], useFactory: (db: Database) => new PgPreAuthLookup(db) },
@@ -120,6 +128,6 @@ import { systemClock } from './infrastructure/system-clock';
       useFactory: (reflector: Reflector, authenticate: Authenticate) => new AuthGuard(reflector, authenticate),
     },
   ],
-  exports: [Authenticate, TENANT_UNIT_OF_WORK, ADMIN_UNIT_OF_WORK, CLOCK, PASSWORD_HASHER, RateLimitModule],
+  exports: [Authenticate, TENANT_UNIT_OF_WORK, ADMIN_UNIT_OF_WORK, CLOCK, PASSWORD_HASHER, PERMISSION_LEASE_SERVICE, RateLimitModule],
 })
 export class IamModule {}

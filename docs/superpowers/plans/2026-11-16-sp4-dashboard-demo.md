@@ -35,7 +35,7 @@ T10a (mobile sesión) ───────────────────�
 ### T1 · Spike de despliegue y bootstrap de roles en el proveedor `M` · `Difícil` · **crítica de seguridad** (sin dependencias)
 
 - [ ] Crear en el proveedor del default (D9: Fly.io + Neon) una app temporal con la imagen actual de la API y una base Postgres 17.
-- [ ] Con la credencial de administración, correr un script versionado `infra/deploy/bootstrap-roles.sql` (equivalente a `infra/postgres/init.sql`, sin superusuario si el proveedor no lo da): `monaco_owner`, `monaco_app` (sin `BYPASSRLS`), `monaco_auth` (`NOLOGIN BYPASSRLS`), `statement_timeout = '5s'` para `monaco_app`.
+- [ ] (Script escrito y probado con un administrador sin superusuario; falta correrlo en el proveedor.) Con la credencial de administración, correr un script versionado `infra/deploy/bootstrap-roles.sql` (equivalente a `infra/postgres/init.sql`, sin superusuario si el proveedor no lo da): `monaco_owner`, `monaco_app` (sin `BYPASSRLS`), `monaco_auth` (`NOLOGIN BYPASSRLS`), `statement_timeout = '5s'` para `monaco_app`.
 - [ ] Correr las migraciones con `monaco_owner` desde una máquina de desarrollo y `test:integration` del guard de roles contra esa base (o el subconjunto que no necesita Testcontainers): ningún rol de login con `BYPASSRLS`, funciones `SECURITY DEFINER` con dueño `monaco_auth`.
 - [ ] Medir cuántos proxies agregan entradas a `X-Forwarded-For` delante de la API y de la web (valor de `TRUSTED_PROXY_HOPS`), si el borde agrega HSTS, si hay red privada web → API y el arranque en frío.
 - [ ] Anotar costos con los precios vigentes. Si `BYPASSRLS` no está disponible, repetir con el repliegue de D9.
@@ -153,19 +153,19 @@ T10a (mobile sesión) ───────────────────�
 
 ### T11 · Despliegue de la demo pública `L` · `Difícil` · **crítica de seguridad y entrega** (depende de T1, T7 y T8)
 
-- [ ] `apps/web/Dockerfile` (`output: 'standalone'`, no root, `HEALTHCHECK`) y su build en el job `build` de CI; imágenes base de la API y la web fijadas por digest, con Dependabot para actualizarlas.
-- [ ] Configuración del proveedor versionada en `infra/deploy/` (servicios, health checks, red privada web → API, regiones, apagado sin tráfico).
+- [x] `apps/web/Dockerfile` (`output: 'standalone'`, no root, `HEALTHCHECK`) y su build en el job `build` de CI; imágenes base de la API y la web fijadas por digest, con Dependabot para actualizarlas.
+- [x] Configuración del proveedor versionada en `infra/deploy/` (servicios, health checks, red privada web → API, regiones, apagado sin tráfico).
 - [ ] GitHub Environment `demo` (solo `main`) con `DATABASE_MIGRATION_URL` y el token del proveedor; secretos de runtime cargados en el proveedor según la tabla del spec.
-- [ ] `.github/workflows/deploy.yml`: después de CI verde en `main` o a mano; `migrate` → API → web → smoke (`/health`, login demo, `GET /reports/summary`).
-- [ ] `.github/workflows/demo-reset.yml`: cron diario (04:00 de la zona del tenant demo) y a mano; corre `demo:reset`.
+- [x] `.github/workflows/deploy.yml`: después de CI verde en `main` o a mano; `migrate` → API → web → smoke (`/health`, login demo, `GET /reports/summary`).
+- [x] `.github/workflows/demo-reset.yml`: cron diario (04:00 de la zona del tenant demo) y a mano; corre `demo:reset`.
 - [ ] Primer despliegue: bootstrap de roles (T1), migraciones, `demo:reset`, `TRUSTED_PROXY_HOPS` medido en la web y la API, `DEMO_MODE=true`, HSTS verificado.
-- [ ] Runbook en el ADR 0008: rotar claves JWT, volver a la imagen anterior, correr el reset a mano, qué hacer si el reset falla.
+- [x] Runbook en el ADR 0008: rotar claves JWT, volver a la imagen anterior, correr el reset a mano, qué hacer si el reset falla.
 
 **Hecho cuando:** la URL pública muestra el login con las cuentas demo, el tablero tiene datos de hoy, una mutación da el aviso de solo lectura, el smoke del deploy y el reset programado pasan en Actions, y ningún servicio en ejecución tiene la credencial de `monaco_owner`.
 
 ### T12 · E2E, demo mobile y cierre de documentación `M` · `Media` (depende de T9, T10b y T11)
 
-- [ ] Playwright en `apps/web/e2e`: el Owner abre `/tablero` y cambia período y punto; el Manager solo ve su punto; el Cashier no ve "Tablero"; con `DEMO_MODE` y un tenant `read_only`, una mutación muestra el aviso.
+- [x] Playwright en `apps/web/e2e`: el Owner abre `/tablero` y cambia período y punto; el Manager solo ve su punto; el Cashier no ve "Tablero"; con `DEMO_MODE` y un tenant `read_only`, una mutación muestra el aviso.
 - [ ] Build interno de EAS (o dev client) apuntando a la API pública: login demo, "Hoy" del Manager y del Cashier.
 - [ ] `docs/20` (estado de SP4), `README` (URL de la demo, cuentas, cómo correr mobile contra la API pública), `CLAUDE.md` (módulos `sales` y `reports`, `demo:reset`, pipeline de deploy) y ADR 0007 y 0008 pasan a "Aceptada".
 - [ ] Marcar SP4 en Notion (lo hace el orquestador).

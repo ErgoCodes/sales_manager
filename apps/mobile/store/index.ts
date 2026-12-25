@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 export interface CartItem {
   key: string;
-  productId: number;
+  productId: string;
   name: string;
   unitOfMeasure: string;
   quantity: number;

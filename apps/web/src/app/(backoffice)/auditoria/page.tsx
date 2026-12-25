@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ErrorNotice, NoAccess } from '@/components/admin/page-state';
 import { Pager } from '@/components/admin/pager';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableEmpty } from '@/components/ui/table-empty';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { getMe } from '@/lib/api/me';
 import { AUDIT_EVENT_LABELS, formatDateTime, shortId } from '@/lib/audit-labels';
@@ -17,7 +18,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Auditoría</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Auditoría</h1>
       {!list.ok ? (
         <ErrorNotice message={list.message} />
       ) : (
@@ -43,13 +44,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                 </TableRow>
               ))}
               {list.data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5}>No hay eventos para mostrar.</TableCell>
-                </TableRow>
+                <TableEmpty colSpan={5} title="No hay eventos para mostrar." />
               ) : null}
             </TableBody>
           </Table>
-          <Pager basePath="/auditoria" nextCursor={list.data.nextCursor} />
+          <Pager basePath="/auditoria" cursor={cursor} nextCursor={list.data.nextCursor} />
         </>
       )}
     </div>

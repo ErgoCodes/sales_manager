@@ -17,6 +17,8 @@ const toDevice = (record: DeviceRecord, actor: AuthenticatedActor): Device => ({
   createdAt: iso(record.createdAt),
   lastSeenAt: isoOrNull(record.lastSeenAt),
   revokedAt: isoOrNull(record.revokedAt),
+  lastSyncAt: isoOrNull(record.lastSyncAt),
+  pendingOperations: record.pendingOperations,
   current: record.id === actor.deviceId,
 });
 

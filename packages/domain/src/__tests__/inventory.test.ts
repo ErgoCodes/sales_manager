@@ -128,8 +128,16 @@ describe('assertStockNotNegative', () => {
     expect(() => assertStockNotNegative(0, [-1, 2])).toThrow(InsufficientStockError);
   });
 
-  it('rejects a negative current stock', () => {
-    expect(() => assertStockNotNegative(-1, [])).toThrow(InsufficientStockError);
+  it('lets an oversold pair recover, even if it stays negative, but never sink further', () => {
+    expect(assertStockNotNegative(-1, [])).toBe(-1);
+    expect(assertStockNotNegative(-3, [2])).toBe(-1);
+    expect(assertStockNotNegative(-1, [5, -4])).toBe(0);
+    try {
+      assertStockNotNegative(-1, [-2]);
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toMatchObject({ available: 0, shortBy: 2 });
+    }
   });
 });
 

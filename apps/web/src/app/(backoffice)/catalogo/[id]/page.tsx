@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { UNITS_OF_MEASURE } from '@monaco/domain';
 import { FormDialog } from '@/components/admin/form-dialog';
 import { ErrorNotice, NoAccess } from '@/components/admin/page-state';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableEmpty } from '@/components/ui/table-empty';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { listAll } from '@/lib/api/list-all';
 import { getMe } from '@/lib/api/me';
@@ -58,8 +59,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-semibold">{p.name}</h1>
-          {archived ? <Badge variant="secondary">Archivado</Badge> : <Badge>Activo</Badge>}
+          <h1 className="text-2xl font-semibold tracking-tight">{p.name}</h1>
+          {archived ? <StatusBadge tone="neutral">Archivado</StatusBadge> : <StatusBadge tone="success">Activo</StatusBadge>}
         </div>
         {canWrite ? (
           <div className="space-x-2">
@@ -114,11 +115,11 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 <>
                   <TableCell>
                     {formatMoney(price.data.effectiveCashPrice)}
-                    {price.data.cashPriceOverride ? <span className="ml-1 text-xs opacity-70">(propio del punto)</span> : null}
+                    {price.data.cashPriceOverride ? <span className="ml-1 text-xs text-muted-foreground">(propio del punto)</span> : null}
                   </TableCell>
                   <TableCell>
                     {formatMoney(price.data.effectiveTransferPrice)}
-                    {price.data.transferPriceOverride ? <span className="ml-1 text-xs opacity-70">(propio del punto)</span> : null}
+                    {price.data.transferPriceOverride ? <span className="ml-1 text-xs text-muted-foreground">(propio del punto)</span> : null}
                   </TableCell>
                   <TableCell className="text-right">
                     {!archived && canAt(grants, 'catalog:write', location.id) ? (
@@ -140,9 +141,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             </TableRow>
           ))}
           {prices.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={4}>No hay puntos de venta para mostrar.</TableCell>
-            </TableRow>
+            <TableEmpty colSpan={4} title="No hay puntos de venta para mostrar." />
           ) : null}
         </TableBody>
       </Table>
@@ -172,9 +171,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                   </TableRow>
                 ))}
                 {stock.data.locations.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={showStockCost ? 3 : 2}>No hay puntos de venta con inventario para mostrar.</TableCell>
-                  </TableRow>
+                  <TableEmpty colSpan={showStockCost ? 3 : 2} title="No hay puntos de venta con inventario para mostrar." />
                 ) : null}
               </TableBody>
             </Table>

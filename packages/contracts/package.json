@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./ids": {
+      "types": "./dist/common/uuidv7.d.ts",
+      "default": "./dist/common/uuidv7.js"
+    },
     "./openapi.json": "./openapi.json"
   },
   "files": ["dist", "openapi.json"],
@@ -18,7 +22,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
-  "dependencies": { "zod": "~4.4.3" },
+  "dependencies": { "zod": "~4.6.6" },
   "devDependencies": {
     "@monaco/eslint-config": "workspace:*",
     "@vitest/coverage-v8": "^5.1.0",

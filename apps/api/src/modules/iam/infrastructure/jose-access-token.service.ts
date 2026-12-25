@@ -19,11 +19,26 @@ export interface AccessTokenOptions {
 
 /** JWT `typ` of access tokens (RFC 9068), checked on verification. */
 export const ACCESS_TOKEN_TYP = 'at+jwt';
-const ALGORITHM = 'EdDSA';
+export const ALGORITHM = 'EdDSA';
 const CLOCK_TOLERANCE_SECONDS = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID.test(value);
+export type SigningKey = CryptoKey;
+
 const publicHalf = ({ kty, crv, x, kid }: JWK & { kid: string }): JWK => ({ kty, crv, x, kid });
+
+/** Resolves `kid` only against the local key set (current and previous public halves). */
+export function verificationKeyResolver(keys: AccessTokenKeys): JWTVerifyGetKey {
+  const known = new Map(
+    [keys.current, ...(keys.previous ? [keys.previous] : [])].map((key) => [key.kid, importJWK(publicHalf(key), ALGORITHM) as Promise<CryptoKey>]),
+  );
+  return (header) => {
+    const key = header.kid === undefined ? undefined : known.get(header.kid);
+    if (!key) throw new Error('Unknown kid');
+    return key;
+  };
+}
 
 /**
  * EdDSA (Ed25519) access tokens with `jose` (ADR 0004). Verification pins the
@@ -33,16 +48,14 @@ const publicHalf = ({ kty, crv, x, kid }: JWK & { kid: string }): JWK => ({ kty,
  */
 export class JoseAccessTokenService implements AccessTokenService {
   private readonly signingKey: Promise<CryptoKey>;
-  private readonly verificationKeys: Map<string, Promise<CryptoKey>>;
+  private readonly resolveKey: JWTVerifyGetKey;
 
   constructor(
     private readonly keys: AccessTokenKeys,
     private readonly options: AccessTokenOptions,
   ) {
     this.signingKey = importJWK(keys.current, ALGORITHM) as Promise<CryptoKey>;
-    this.verificationKeys = new Map(
-      [keys.current, ...(keys.previous ? [keys.previous] : [])].map((key) => [key.kid, importJWK(publicHalf(key), ALGORITHM) as Promise<CryptoKey>]),
-    );
+    this.resolveKey = verificationKeyResolver(keys);
   }
 
   async issue(claims: AccessTokenClaims): Promise<{ token: string; expiresIn: number }> {
@@ -59,13 +72,8 @@ export class JoseAccessTokenService implements AccessTokenService {
   }
 
   async verify(token: string): Promise<AccessTokenClaims | null> {
-    const resolveKey: JWTVerifyGetKey = (header) => {
-      const key = header.kid === undefined ? undefined : this.verificationKeys.get(header.kid);
-      if (!key) throw new Error('Unknown kid');
-      return key;
-    };
     try {
-      const { payload } = await jwtVerify(token, resolveKey, {
+      const { payload } = await jwtVerify(token, this.resolveKey, {
         algorithms: [ALGORITHM],
         typ: ACCESS_TOKEN_TYP,
         issuer: this.options.issuer,
@@ -74,7 +82,7 @@ export class JoseAccessTokenService implements AccessTokenService {
         requiredClaims: ['sub', 'tid', 'did', 'sid', 'iat', 'exp'],
       });
       const { sub, tid, did, sid } = payload as Record<string, unknown>;
-      if (![sub, tid, did, sid].every((value) => typeof value === 'string' && UUID.test(value))) return null;
+      if (![sub, tid, did, sid].every(isUuid)) return null;
       return { sub, tid, did, sid } as AccessTokenClaims;
     } catch {
       return null;

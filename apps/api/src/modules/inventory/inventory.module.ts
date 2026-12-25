@@ -7,6 +7,7 @@ import { IamModule } from '../iam/iam.module';
 import { CLOCK } from '../iam/iam.tokens';
 import { GetInventoryDocument, GetLocationStock, GetProductStock, ListLocationMovements } from './application/inventory-reads.use-cases';
 import { RecordAdjustment, RecordEntry, RecordExit, RecordTransfer, ReverseDocument } from './application/inventory.use-cases';
+import { SyncedInventory } from './application/synced-inventory.use-case';
 import type { InventoryUnitOfWork } from './domain/inventory-ports';
 import { InventoryController } from './http/inventory.controller';
 import { InventoryReadsController } from './http/inventory-reads.controller';
@@ -24,10 +25,12 @@ import { DrizzleInventoryUnitOfWork } from './infrastructure/drizzle-inventory-u
     { provide: RecordAdjustment, inject: [INVENTORY_UNIT_OF_WORK, CLOCK], useFactory: (uow: InventoryUnitOfWork, clock: Clock) => new RecordAdjustment(uow, clock) },
     { provide: RecordTransfer, inject: [INVENTORY_UNIT_OF_WORK, CLOCK], useFactory: (uow: InventoryUnitOfWork, clock: Clock) => new RecordTransfer(uow, clock) },
     { provide: ReverseDocument, inject: [INVENTORY_UNIT_OF_WORK, CLOCK], useFactory: (uow: InventoryUnitOfWork, clock: Clock) => new ReverseDocument(uow, clock) },
+    { provide: SyncedInventory, inject: [INVENTORY_UNIT_OF_WORK, CLOCK], useFactory: (uow: InventoryUnitOfWork, clock: Clock) => new SyncedInventory(uow, clock) },
     { provide: GetLocationStock, inject: [INVENTORY_UNIT_OF_WORK], useFactory: (uow: InventoryUnitOfWork) => new GetLocationStock(uow) },
     { provide: GetProductStock, inject: [INVENTORY_UNIT_OF_WORK], useFactory: (uow: InventoryUnitOfWork) => new GetProductStock(uow) },
     { provide: ListLocationMovements, inject: [INVENTORY_UNIT_OF_WORK], useFactory: (uow: InventoryUnitOfWork) => new ListLocationMovements(uow) },
     { provide: GetInventoryDocument, inject: [INVENTORY_UNIT_OF_WORK], useFactory: (uow: InventoryUnitOfWork) => new GetInventoryDocument(uow) },
   ],
+  exports: [SyncedInventory],
 })
 export class InventoryModule {}

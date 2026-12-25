@@ -1,47 +1,74 @@
 @import 'tailwindcss';
 
+/* Brand palette: navy #2b2d42, slate #8d99ae, mist #edf2f4. The other blues are shades of these. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.45 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.94 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --accent: oklch(0.94 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.88 0 0);
-  --input: oklch(0.88 0 0);
-  --ring: oklch(0.6 0 0);
+  color-scheme: light dark; /* native inputs, date pickers and scrollbars follow the theme */
+  --background: #edf2f4;
+  --foreground: #2b2d42;
+  --muted: #e0e7ec;
+  --muted-foreground: #56607a;
+  --card: #ffffff;
+  --card-foreground: #2b2d42;
+  --popover: #ffffff;
+  --popover-foreground: #2b2d42;
+  --primary: #2b2d42;
+  --primary-foreground: #edf2f4;
+  --secondary: #dfe5ea;
+  --secondary-foreground: #2b2d42;
+  --accent: #e0e7ec;
+  --accent-foreground: #2b2d42;
+  --destructive: #c81e1e;
+  --border: #d5dde3;
+  --input: #c3cdd6;
+  --ring: #8d99ae;
+  --sidebar: #2b2d42;
+  --success: #0b7a50;
+  --warning: #a84d08;
+  --chart-1: #71809b;
+  --chart-2: #2b2d42;
+  --chart-grid: #e0e7ec;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --background: #1b1c2b;
+    --foreground: #edf2f4;
+    --muted: #3a3d57;
+    --muted-foreground: #aab4c6;
+    --card: #2b2d42;
+    --card-foreground: #edf2f4;
+    --popover: #2b2d42;
+    --popover-foreground: #edf2f4;
+    --primary: #edf2f4;
+    --primary-foreground: #2b2d42;
+    --secondary: #3a3d57;
+    --secondary-foreground: #edf2f4;
+    --accent: #3a3d57;
+    --accent-foreground: #edf2f4;
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 15%);
     --input: oklch(1 0 0 / 20%);
-    --ring: oklch(0.556 0 0);
+    --ring: #8d99ae;
+    --sidebar: #151622;
+    --success: oklch(0.72 0.15 155);
+    --warning: oklch(0.8 0.15 75);
+    --chart-1: #71809b;
+    --chart-2: #edf2f4;
+    --chart-grid: oklch(1 0 0 / 10%);
   }
+}
+
+/* Navy surfaces inside the light theme (sidebar, mobile menu): same tokens, values for a dark ground. */
+.on-navy {
+  --foreground: #edf2f4;
+  --muted: #3e415c;
+  --muted-foreground: #b4bdcc;
+  --accent: #3e415c;
+  --accent-foreground: #edf2f4;
+  --primary: #edf2f4;
+  --primary-foreground: #2b2d42;
+  --border: oklch(1 0 0 / 12%);
+  color: var(--foreground);
 }
 
 @theme inline {
@@ -63,10 +90,40 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+}
+
+/* Strong ease-out for UI feedback (replaces Tailwind's default `ease-out`). */
+@theme {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
   * {
     border-color: var(--border);
+  }
+  body {
+    font-feature-settings: 'cv11', 'ss01';
+  }
+}
+
+/* Loading placeholder: a gentle pulse, and none at all for reduced motion. */
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+.skeleton {
+  border-radius: calc(var(--radius, 0.5rem) - 2px);
+  background-color: var(--muted);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
   }
 }

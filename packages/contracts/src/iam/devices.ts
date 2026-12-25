@@ -12,6 +12,8 @@ export const Device = z
     createdAt: IsoDateTime,
     lastSeenAt: IsoDateTime.nullable(),
     revokedAt: IsoDateTime.nullable(),
+    lastSyncAt: IsoDateTime.nullable().meta({ description: 'Last pull of a linked register' }),
+    pendingOperations: z.int().nullable().meta({ description: 'Operations the register still had to push at its last sync' }),
     current: z.boolean().meta({ description: 'True for the device that made the request' }),
   })
   .meta({ id: 'Device' });

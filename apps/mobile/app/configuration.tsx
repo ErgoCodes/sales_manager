@@ -13,10 +13,13 @@ import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { CONFIG_KEYS, getAllConfig, getConfig, setConfig } from "@/db/config";
 import { Radius } from "@/constants/theme";
+import { getLink } from "@/db/sync";
 import { useAppColors } from "@/hooks/use-app-colors";
 import {
   BackupCancelledError,
   exportBackup,
+  exportPreUuidBackup,
+  hasPreUuidBackup,
   pickAndValidateBackupFile,
   restoreBackup,
 } from "@/lib/backup";
@@ -42,6 +45,7 @@ export default function ConfigurationScreen() {
   const c = useAppColors();
   const [saved, setSaved] = useState(false);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
+  const [preUuidBackup] = useState(hasPreUuidBackup);
   const [exporting, setExporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
@@ -124,6 +128,20 @@ export default function ConfigurationScreen() {
     }
   }
 
+  async function handleExportPreUuidBackup() {
+    setExporting(true);
+    try {
+      await exportPreUuidBackup();
+    } catch (error) {
+      Alert.alert(
+        "Error",
+        error instanceof Error ? error.message : "No se pudo exportar la copia."
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function handleRestoreBackup() {
     let asset;
     try {
@@ -141,7 +159,9 @@ export default function ConfigurationScreen() {
 
     Alert.alert(
       "Restaurar respaldo",
-      "Esta acción reemplazará todos los datos actuales por los del archivo seleccionado y no se puede deshacer. ¿Deseas continuar?",
+      getLink()
+        ? "Esta caja está vinculada: lo que registraste después de ese respaldo desaparecerá del teléfono, y lo que no se haya sincronizado se perderá. Sincroniza antes de continuar. Esta acción no se puede deshacer."
+        : "Esta acción reemplazará todos los datos actuales por los del archivo seleccionado y no se puede deshacer. ¿Deseas continuar?",
       [
         { text: "Cancelar", style: "cancel" },
         {
@@ -190,7 +210,7 @@ export default function ConfigurationScreen() {
                 setSaved(false);
               }}
               onBlur={onBlur}
-              placeholder="Mercado Mónaco"
+              placeholder="Mi negocio"
               error={errors.businessName?.message}
             />
           )}
@@ -274,7 +294,7 @@ export default function ConfigurationScreen() {
 
         <Button
           label={isSubmitting ? "Guardando…" : "Guardar"}
-          onPress={onSubmit}
+          onPress={() => void onSubmit()}
           disabled={isSubmitting}
         />
 
@@ -296,7 +316,7 @@ export default function ConfigurationScreen() {
         <Card style={{ gap: 12 }}>
           <Text variant="caption">
             Inicia sesión con tu cuenta del negocio para ver los datos del
-            servidor. La caja de este dispositivo no cambia.
+            servidor o vincular esta caja a un punto de venta.
           </Text>
           <Button
             label="Abrir cuenta en línea"
@@ -327,6 +347,20 @@ export default function ConfigurationScreen() {
             onPress={handleRestoreBackup}
             disabled={exporting || restoring}
           />
+          {preUuidBackup ? (
+            <>
+              <Text variant="caption">
+                Guardamos una copia de tus datos de antes de la última
+                actualización. Se borra sola a los 30 días.
+              </Text>
+              <Button
+                label="Exportar copia previa"
+                variant="soft"
+                onPress={handleExportPreUuidBackup}
+                disabled={exporting || restoring}
+              />
+            </>
+          ) : null}
         </Card>
       </ScrollView>
     </KeyboardAvoidingView>

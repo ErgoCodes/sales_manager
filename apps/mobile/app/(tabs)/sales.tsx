@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
@@ -15,12 +14,13 @@ import {
   type DailySummary,
   type ProductDaySummary,
 } from "@/db/queries";
+import { businessToday } from "@/db/sync";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { formatCurrency } from "@monaco/domain";
 
 export default function SalesScreen() {
   const c = useAppColors();
-  const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [date, setDate] = useState(businessToday());
   const [filter, setFilter] = useState<"all" | "efectivo" | "transferencia">("all");
   const [summary, setSummary] = useState<DailySummary>({
     cash: 0,
@@ -208,7 +208,7 @@ export default function SalesScreen() {
                 </Text>
                 <Text
                   style={{ fontVariant: ["tabular-nums"] }}
-                  className="text-[11px] text-semantic-cash font-semibold"
+                  className="text-[11px] text-cash font-semibold"
                 >
                   +{formatCurrency(item.totalProfit)}
                 </Text>

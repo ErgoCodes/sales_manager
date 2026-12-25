@@ -5,7 +5,7 @@ import { PermissionDenied, ResourceNotFound } from '../../../iam/domain/errors';
 import { ListDevices, RevokeDevice } from '../devices.use-cases';
 
 const DEVICE = '0190a000-0000-7000-8000-0000000000e1';
-const record = (userId: string, revokedAt: Date | null = NOW) => ({ id: DEVICE, userId, label: 'Chrome', platform: 'web' as const, createdAt: NOW, lastSeenAt: null, revokedAt });
+const record = (userId: string, revokedAt: Date | null = NOW) => ({ id: DEVICE, userId, label: 'Chrome', platform: 'web' as const, createdAt: NOW, lastSeenAt: null, revokedAt, lastSyncAt: null, pendingOperations: null });
 const cashierAt = (loc: string) => [{ id: 'a', roleId: CASHIER_ROLE.id, roleKey: 'cashier' as const, isSystem: true, permissions: CASHIER_ROLE.permissions, scope: 'locations' as const, locationIds: [loc] }];
 const manager = () => actorWith([{ role: MANAGER_ROLE, scope: at(LOC_1) }]);
 const cashier = () => actorWith([{ role: CASHIER_ROLE, scope: at(LOC_1) }]);

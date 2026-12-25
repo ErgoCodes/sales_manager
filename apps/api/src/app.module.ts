@@ -25,6 +25,8 @@ import { LocationsModule } from './modules/locations/locations.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { SalesModule } from './modules/sales/sales.module';
+import { toSyncMappedError } from './modules/sync/http/sync-http-errors';
+import { SyncModule } from './modules/sync/sync.module';
 import { UsersModule } from './modules/users/users.module';
 
 /**
@@ -52,6 +54,7 @@ export class AppModule implements NestModule {
         CatalogModule,
         InventoryModule,
         SalesModule,
+        SyncModule,
         ReportsModule,
         RolesModule,
         UsersModule,
@@ -64,7 +67,7 @@ export class AppModule implements NestModule {
         { provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },
         {
           provide: EXCEPTION_MAPPERS,
-          useValue: [toMappedDomainError, toCatalogDomainError, toInventoryMappedError],
+          useValue: [toMappedDomainError, toCatalogDomainError, toInventoryMappedError, toSyncMappedError],
         },
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
       ],

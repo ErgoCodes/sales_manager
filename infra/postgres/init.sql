@@ -1,4 +1,4 @@
--- Roles and privileges for the Monaco database (ADR 0003). Runs as the
+-- Roles and privileges for the Sales Manager database (ADR 0003). Runs as the
 -- bootstrap superuser against the current database (docker-entrypoint-initdb.d
 -- locally; the integration tests apply it to their own container).
 -- Idempotent: on a database created before a change here (e.g. the SP1 volume,

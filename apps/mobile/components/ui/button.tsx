@@ -91,9 +91,9 @@ export function Button({
         let borderWidth = 0;
 
         if (variant === "default") {
-          bg = pressed ? "#115E59" : c.tint;
+          bg = pressed ? c.tintPressed : c.tint;
         } else if (variant === "soft") {
-          bg = pressed ? "#CCFBF1" : c.tealSoft;
+          bg = pressed ? c.tintSoftPressed : c.tintSoft;
         } else if (variant === "outline") {
           bg = pressed ? c.surfaceMuted : c.surface;
           borderColor = c.tint;

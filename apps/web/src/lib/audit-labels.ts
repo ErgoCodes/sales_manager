@@ -30,6 +30,12 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   inventory_transfer_recorded: 'Transferencia de inventario registrada',
   inventory_document_reversed: 'Documento de inventario revertido',
   sale_recorded: 'Venta registrada',
+  sale_voided: 'Venta anulada',
+  sale_corrected: 'Venta corregida',
+  sale_stock_shortfall: 'Venta sin stock suficiente',
+  sale_accepted_under_stale_permission: 'Venta aceptada con un permiso anterior',
+  sync_operation_adopted: 'Operación de otra persona adoptada',
+  sync_onboarding_completed: 'Catálogo importado desde una caja',
 };
 
 const formatter = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });

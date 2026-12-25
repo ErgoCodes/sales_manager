@@ -2,10 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorNotice, NoAccess } from '@/components/admin/page-state';
 import { Pager } from '@/components/admin/pager';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { InlineAlert } from '@/components/ui/inline-alert';
 import { Input } from '@/components/ui/input';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableEmpty } from '@/components/ui/table-empty';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { getMe } from '@/lib/api/me';
 import { formatAverageCost, formatQuantity } from '@/lib/inventory/format';
@@ -65,7 +68,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Inventario</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Inventario</h1>
         <div className="flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline">
             <Link href={`/inventario/movimientos${at}`}>Movimientos</Link>
@@ -94,14 +97,14 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       </div>
 
       {search.registrado === '1' ? (
-        <p role="status" className="rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-800">
+        <InlineAlert variant="success">
           Documento registrado.
-        </p>
+        </InlineAlert>
       ) : null}
 
       <form method="get" action="/inventario" className="flex flex-wrap items-end gap-3" aria-label="Filtros del inventario">
         <div className="space-y-1">
-          <label htmlFor="inventory-location" className="text-sm font-medium">
+          <label htmlFor="inventory-location" className="block text-sm font-medium">
             Punto de venta
           </label>
           <select id="inventory-location" name="locationId" defaultValue={location.id} className={`${SELECT_CLASS} w-52`}>
@@ -114,13 +117,13 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="inventory-q" className="text-sm font-medium">
+          <label htmlFor="inventory-q" className="block text-sm font-medium">
             Buscar
           </label>
           <Input id="inventory-q" name="q" defaultValue={q} placeholder="Nombre del producto" maxLength={200} className="w-56" />
         </div>
         <label className="flex h-9 items-center gap-2 text-sm">
-          <input type="checkbox" name="low" value="1" defaultChecked={lowOnly} />
+          <Checkbox name="low" value="1" defaultChecked={lowOnly} />
           Solo bajo stock
         </label>
         <Button type="submit" size="sm" variant="outline">
@@ -128,7 +131,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         </Button>
       </form>
 
-      {archived ? <p className="text-sm opacity-70">Este punto de venta está archivado: admite salidas y ajustes para vaciar su stock, pero no entradas.</p> : null}
+      {archived ? <p className="text-sm text-muted-foreground">Este punto de venta está archivado: admite salidas y ajustes para vaciar su stock, pero no entradas.</p> : null}
 
       {!stock.ok ? (
         <ErrorNotice message={stock.message} />
@@ -156,19 +159,24 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                   <TableCell>{formatQuantity(item.lowStockThreshold)}</TableCell>
                   {showCost ? <TableCell>{formatAverageCost(item.averageCost)}</TableCell> : null}
                   <TableCell className="space-x-1">
-                    {item.isLow ? <Badge variant="destructive">Bajo stock</Badge> : null}
-                    {item.archivedAt ? <Badge variant="secondary">Archivado</Badge> : null}
+                    {/* Offline registers sold more than the location had: an entry or a count is missing (ADR 0009). */}
+                    {item.quantity < 0 ? (
+                      <Link href={`/inventario/movimientos${at}&productId=${item.productId}`} title="Se vendió sin conexión más de lo que había. Registra la entrada que falta o un ajuste." className="rounded-md underline-offset-4 hover:underline">
+                        <StatusBadge tone="danger">Revisar</StatusBadge>
+                      </Link>
+                    ) : item.isLow ? (
+                      <StatusBadge tone="danger">Bajo stock</StatusBadge>
+                    ) : null}
+                    {item.archivedAt ? <StatusBadge tone="neutral">Archivado</StatusBadge> : null}
                   </TableCell>
                 </TableRow>
               ))}
               {stock.data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={showCost ? 6 : 5}>No hay productos para mostrar.</TableCell>
-                </TableRow>
+                <TableEmpty colSpan={showCost ? 6 : 5} title="No hay productos para mostrar." />
               ) : null}
             </TableBody>
           </Table>
-          <Pager basePath="/inventario" nextCursor={stock.data.nextCursor} extraQuery={filters} />
+          <Pager basePath="/inventario" cursor={search.cursor} nextCursor={stock.data.nextCursor} extraQuery={filters} />
         </>
       )}
     </div>

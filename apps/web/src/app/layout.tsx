@@ -5,8 +5,8 @@ import { NonceProvider } from '@/components/nonce-provider';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Mercado Mónaco', template: '%s · Mercado Mónaco' },
-  description: 'Back-office de Mercado Mónaco',
+  title: { default: 'Sales Manager', template: '%s · Sales Manager' },
+  description: 'Back-office de Sales Manager',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

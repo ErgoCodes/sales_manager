@@ -146,10 +146,14 @@ export const devices = pgTable(
     platform: text('platform', { enum: DEVICE_PLATFORMS }).notNull(),
     createdAt: createdAt(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    // SP5: last pull of a linked register and how many operations it still had to push then.
+    lastSyncAt: timestamp('last_sync_at', { withTimezone: true }),
+    lastReportedPending: integer('last_reported_pending'),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
   },
   (t) => [
     check('devices_platform_check', oneOf('platform', DEVICE_PLATFORMS)),
+    check('devices_last_reported_pending_check', sql`${t.lastReportedPending} >= 0`),
     unique('devices_id_tenant_id_unique').on(t.id, t.tenantId),
     foreignKey({ name: 'devices_user_fk', columns: [t.userId, t.tenantId], foreignColumns: [users.id, users.tenantId] }),
     index('devices_tenant_id_user_id_idx').on(t.tenantId, t.userId),

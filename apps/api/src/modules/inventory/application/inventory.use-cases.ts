@@ -1,4 +1,5 @@
 import type {
+  AuditEventType,
   CreateAdjustmentRequest,
   CreateEntryRequest,
   CreateExitRequest,
@@ -13,7 +14,7 @@ import type { Clock } from '../../iam/domain/auth-ports';
 import { PermissionDenied, ResourceNotFound } from '../../iam/domain/errors';
 import { authorize, authorizeRead } from '../../iam/domain/permissions';
 import { AlreadyReversed, FutureOccurredAt } from '../domain/inventory-errors';
-import type { InventoryUnitOfWork, StoredDocument } from '../domain/inventory-ports';
+import type { InventoryScope, InventoryUnitOfWork, StoredDocument } from '../domain/inventory-ports';
 import { documentLocations } from './document-mapper';
 import { payloadHash } from './payload-hash';
 import { type DocumentPlan, type RecordedDocument, recordDocument, writeDocument } from './record-document';
@@ -52,6 +53,26 @@ function begin(
   };
 }
 
+/** Steps 1 and 2 of an `entry`: authorize, then the plan the script writes. */
+export function entryPlan(request: AdminRequest, clock: Clock, body: CreateEntryRequest): DocumentPlan {
+  const head = begin(request, clock, 'entry', body);
+  return {
+    ...head,
+    kind: 'entry',
+    auditType: 'inventory_entry_recorded',
+    reason: null,
+    auditMetadata: { locationId: body.locationId, lineCount: body.lines.length },
+    lines: body.lines.map((line) => ({
+      locationId: body.locationId,
+      productId: line.productId,
+      kind: 'entry',
+      quantity: line.quantity,
+      valuation: { type: 'paid', cost: line.unitCost },
+      requiresActive: true,
+    })),
+  };
+}
+
 /** POST /inventory/entries (`inventory:write` in the location). Mixes the average cost per line. */
 export class RecordEntry {
   constructor(
@@ -60,23 +81,28 @@ export class RecordEntry {
   ) {}
 
   async execute(request: AdminRequest, body: CreateEntryRequest): Promise<RecordedDocument> {
-    const head = begin(request, this.clock, 'entry', body);
-    return recordDocument(this.uow, request, {
-      ...head,
-      kind: 'entry',
-      auditType: 'inventory_entry_recorded',
-      reason: null,
-      auditMetadata: { locationId: body.locationId, lineCount: body.lines.length },
-      lines: body.lines.map((line) => ({
-        locationId: body.locationId,
-        productId: line.productId,
-        kind: 'entry',
-        quantity: line.quantity,
-        valuation: { type: 'paid', cost: line.unitCost },
-        requiresActive: true,
-      })),
-    });
+    return recordDocument(this.uow, request, entryPlan(request, this.clock, body));
   }
+}
+
+/** Steps 1 and 2 of an `exit`: authorize, then the plan the script writes. */
+export function exitPlan(request: AdminRequest, clock: Clock, body: CreateExitRequest): DocumentPlan {
+  const head = begin(request, clock, 'exit', body);
+  return {
+    ...head,
+    kind: 'exit',
+    auditType: 'inventory_exit_recorded',
+    reason: body.reason,
+    auditMetadata: { locationId: body.locationId, lineCount: body.lines.length, reason: body.reason },
+    lines: body.lines.map((line) => ({
+      locationId: body.locationId,
+      productId: line.productId,
+      kind: body.reason,
+      quantity: line.quantity,
+      valuation: { type: 'average' },
+      requiresActive: false,
+    })),
+  };
 }
 
 /** POST /inventory/exits: shrinkage or owner withdrawal. An archived location or product can be drained (D15). */
@@ -87,23 +113,28 @@ export class RecordExit {
   ) {}
 
   async execute(request: AdminRequest, body: CreateExitRequest): Promise<RecordedDocument> {
-    const head = begin(request, this.clock, 'exit', body);
-    return recordDocument(this.uow, request, {
-      ...head,
-      kind: 'exit',
-      auditType: 'inventory_exit_recorded',
-      reason: body.reason,
-      auditMetadata: { locationId: body.locationId, lineCount: body.lines.length, reason: body.reason },
-      lines: body.lines.map((line) => ({
-        locationId: body.locationId,
-        productId: line.productId,
-        kind: body.reason,
-        quantity: line.quantity,
-        valuation: { type: 'average' },
-        requiresActive: false,
-      })),
-    });
+    return recordDocument(this.uow, request, exitPlan(request, this.clock, body));
   }
+}
+
+/** Steps 1 and 2 of an `adjustment`: authorize, then the plan the script writes. */
+export function adjustmentPlan(request: AdminRequest, clock: Clock, body: CreateAdjustmentRequest): DocumentPlan {
+  const head = begin(request, clock, 'adjustment', body);
+  return {
+    ...head,
+    kind: 'adjustment',
+    auditType: 'inventory_adjustment_recorded',
+    reason: null,
+    auditMetadata: { locationId: body.locationId, lineCount: body.lines.length },
+    lines: body.lines.map((line) => ({
+      locationId: body.locationId,
+      productId: line.productId,
+      kind: 'adjustment',
+      quantity: line.quantityDelta,
+      valuation: { type: 'average' },
+      requiresActive: false,
+    })),
+  };
 }
 
 /** POST /inventory/adjustments: signed deltas; a decrease obeys the same non-negative rule. */
@@ -114,22 +145,7 @@ export class RecordAdjustment {
   ) {}
 
   async execute(request: AdminRequest, body: CreateAdjustmentRequest): Promise<RecordedDocument> {
-    const head = begin(request, this.clock, 'adjustment', body);
-    return recordDocument(this.uow, request, {
-      ...head,
-      kind: 'adjustment',
-      auditType: 'inventory_adjustment_recorded',
-      reason: null,
-      auditMetadata: { locationId: body.locationId, lineCount: body.lines.length },
-      lines: body.lines.map((line) => ({
-        locationId: body.locationId,
-        productId: line.productId,
-        kind: 'adjustment',
-        quantity: line.quantityDelta,
-        valuation: { type: 'average' },
-        requiresActive: false,
-      })),
-    });
+    return recordDocument(this.uow, request, adjustmentPlan(request, this.clock, body));
   }
 }
 
@@ -188,6 +204,56 @@ function permissionsOf(original: StoredDocument): [Permission, string][] {
 }
 
 /**
+ * The document to reverse, already authorized. It decides which locations and permission
+ * apply; another tenant's id finds nothing (RLS).
+ */
+export async function loadReversible(scope: InventoryScope, actor: AdminRequest['actor'], documentId: string): Promise<StoredDocument> {
+  const original = await scope.ledger.findDocument(documentId);
+  if (!original) throw new ResourceNotFound('inventory_document');
+  if (original.kind === 'reversal') {
+    // Reading the document already tells it is a reversal: viewing it is enough to learn it cannot be reversed.
+    for (const locationId of documentLocations(original)) authorizeRead(actor, 'inventory:view', locationId);
+    throw new AlreadyReversed();
+  }
+  // Voiding a sale belongs to the sales module (SyncedSales), never to this route.
+  if (original.kind === 'sale') throw new PermissionDenied('sales:void');
+  for (const [permission, locationId] of permissionsOf(original)) authorize(actor, permission, locationId);
+  return original;
+}
+
+/** The exact opposite of a stored document, movement by movement; the caller already authorized it. */
+export function reversalPlan(
+  original: StoredDocument,
+  body: CreateReversalRequest,
+  occurredAt: Date,
+  auditType: AuditEventType = 'inventory_document_reversed',
+): DocumentPlan {
+  return {
+    id: body.id,
+    kind: 'reversal',
+    auditType,
+    locationId: original.locationId,
+    targetLocationId: null,
+    reason: null,
+    reversesDocumentId: original.id,
+    occurredAt,
+    notes: body.notes ?? null,
+    // The reversed document is part of the content: the same id cannot reverse another one.
+    payloadHash: payloadHash('reversal', { documentId: original.id, ...body }),
+    auditMetadata: { reversesDocumentId: original.id, locationIds: documentLocations(original), lineCount: original.movements.length },
+    lines: original.movements.map((movement) => ({
+      locationId: movement.locationId,
+      productId: movement.productId,
+      kind: 'reversal',
+      // The exact opposite: `movementDelta('reversal', q)` keeps the sign it is given.
+      quantity: -movement.quantityDelta,
+      valuation: { type: 'reversed', unitCost: movement.unitCost, movementId: movement.id, replay: blendsAverageCost(movement.kind) },
+      requiresActive: false,
+    })),
+  };
+}
+
+/**
  * POST /inventory/documents/:id/reversal (D8): a `reversal` document with the exact
  * opposite of every movement of the original, in every location it touched, at the
  * cost each movement had. The original's permission is needed in each of those
@@ -207,41 +273,8 @@ export class ReverseDocument {
     const { actor } = request;
     const occurredAt = this.clock.now();
     return this.uow.run(actor.tenantId, async (scope) => {
-      // The original decides which locations and permission apply; another tenant's id finds nothing (RLS).
-      const original = await scope.ledger.findDocument(documentId);
-      if (!original) throw new ResourceNotFound('inventory_document');
-      if (original.kind === 'reversal') {
-        // Reading the document already tells it is a reversal: viewing it is enough to learn it cannot be reversed.
-        for (const locationId of documentLocations(original)) authorizeRead(actor, 'inventory:view', locationId);
-        throw new AlreadyReversed();
-      }
-      // Voiding a sale also has to void its `sales` row, so it belongs to the sales module (SP5), never to this route.
-      if (original.kind === 'sale') throw new PermissionDenied('sales:void');
-      for (const [permission, locationId] of permissionsOf(original)) authorize(actor, permission, locationId);
-
-      return writeDocument(scope, request, {
-        id: body.id,
-        kind: 'reversal',
-        auditType: 'inventory_document_reversed',
-        locationId: original.locationId,
-        targetLocationId: null,
-        reason: null,
-        reversesDocumentId: original.id,
-        occurredAt,
-        notes: body.notes ?? null,
-        // The reversed document is part of the content: the same id cannot reverse another one.
-        payloadHash: payloadHash('reversal', { documentId: original.id, ...body }),
-        auditMetadata: { reversesDocumentId: original.id, locationIds: documentLocations(original), lineCount: original.movements.length },
-        lines: original.movements.map((movement) => ({
-          locationId: movement.locationId,
-          productId: movement.productId,
-          kind: 'reversal',
-          // The exact opposite: `movementDelta('reversal', q)` keeps the sign it is given.
-          quantity: -movement.quantityDelta,
-          valuation: { type: 'reversed', unitCost: movement.unitCost, movementId: movement.id, replay: blendsAverageCost(movement.kind) },
-          requiresActive: false,
-        })),
-      });
+      const original = await loadReversible(scope, actor, documentId);
+      return writeDocument(scope, request, reversalPlan(original, body, occurredAt));
     });
   }
 }

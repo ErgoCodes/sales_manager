@@ -39,7 +39,7 @@ const TONE_BY_TYPE: Record<string, BadgeTone> = {
 
 interface LedgerRow {
   key: string;
-  id: number;
+  id: string;
   date: string;
   title: string;
   typeValue: string;
@@ -59,7 +59,7 @@ export default function ExpensesScreen() {
     message: string;
     key: string;
     isExpense: boolean;
-    id: number;
+    id: string;
   } | null>(null);
 
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -71,7 +71,7 @@ export default function ExpensesScreen() {
   const showUndoToast = (
     key: string,
     isExpense: boolean,
-    id: number,
+    id: string,
     title: string
   ) => {
     if (toastTimeoutRef.current) {
@@ -92,7 +92,7 @@ export default function ExpensesScreen() {
   const handleCancel = async (
     key: string,
     isExpense: boolean,
-    id: number,
+    id: string,
     title: string
   ) => {
     const result = await safeWrite(async () => {
@@ -109,7 +109,7 @@ export default function ExpensesScreen() {
     }
   };
 
-  const handleRestore = async (key: string, isExpense: boolean, id: number) => {
+  const handleRestore = async (key: string, isExpense: boolean, id: string) => {
     const result = await safeWrite(async () => {
       if (isExpense) {
         await restoreExpense(id);
@@ -344,7 +344,7 @@ export default function ExpensesScreen() {
       />
 
       {toast?.visible && (
-        <View className="absolute bottom-6 left-4 right-4 bg-slate-800 rounded-xl p-3.5 flex-row items-center justify-between shadow-md z-50">
+        <View className="absolute bottom-6 left-4 right-4 bg-toast rounded-xl p-3.5 flex-row items-center justify-between shadow-md z-50">
           <Text className="text-white text-[16px] font-semibold">
             {toast.message}
           </Text>
@@ -352,9 +352,9 @@ export default function ExpensesScreen() {
             onPress={handleUndo}
             accessibilityRole="button"
             accessibilityLabel="Deshacer acción"
-            className="bg-slate-700 py-1.5 px-3 rounded-lg active:opacity-70"
+            className="bg-toast-button py-1.5 px-3 rounded-lg active:opacity-70"
           >
-            <Text className="text-primary text-[14px] font-bold">
+            <Text className="text-toast-action text-[14px] font-bold">
               Deshacer
             </Text>
           </Pressable>

@@ -7,3 +7,4 @@ export const TENANT_UNIT_OF_WORK = Symbol('TenantUnitOfWork');
 export const SECURITY_LOG = Symbol('SecurityLog');
 export const CLOCK = Symbol('Clock');
 export const ADMIN_UNIT_OF_WORK = Symbol('AdminUnitOfWork');
+export const PERMISSION_LEASE_SERVICE = Symbol('PermissionLeaseService');

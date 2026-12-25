@@ -6,6 +6,10 @@ import {
   products,
   saleSessions,
   sales,
+  serverStock,
+  syncLeases,
+  syncOperations,
+  syncState,
   warehouseMovements,
 } from '../schema';
 
@@ -16,10 +20,14 @@ export function resetDb() {
   getDb().delete(expenses).run();
   getDb().delete(products).run();
   getDb().delete(configuration).run();
+  getDb().delete(syncOperations).run();
+  getDb().delete(syncState).run();
+  getDb().delete(syncLeases).run();
+  getDb().delete(serverStock).run();
 }
 
 type ProductOverrides = Partial<{
-  id: number;
+  id: string;
   name: string;
   category: string | null;
   unitOfMeasure: string;
@@ -32,7 +40,7 @@ type ProductOverrides = Partial<{
   active: boolean;
 }>;
 
-export function seedProduct(overrides: ProductOverrides = {}): number {
+export function seedProduct(overrides: ProductOverrides = {}): string {
   const [row] = getDb()
     .insert(products)
     .values({
@@ -60,7 +68,7 @@ type EntryOverrides = Partial<{
   cancelled: boolean;
 }>;
 
-export function seedEntry(productId: number, overrides: EntryOverrides = {}): number {
+export function seedEntry(productId: string, overrides: EntryOverrides = {}): string {
   const [row] = getDb()
     .insert(warehouseMovements)
     .values({
@@ -85,7 +93,7 @@ type OutflowOverrides = Partial<{
   cancelled: boolean;
 }>;
 
-export function seedOutflow(productId: number, overrides: OutflowOverrides = {}): number {
+export function seedOutflow(productId: string, overrides: OutflowOverrides = {}): string {
   const [row] = getDb()
     .insert(warehouseMovements)
     .values({
@@ -111,10 +119,10 @@ type SaleOverrides = Partial<{
   discountPercent: number;
   isCostSale: boolean;
   cancelled: boolean;
-  sessionId: number | null;
+  sessionId: string | null;
 }>;
 
-export function seedSale(productId: number, overrides: SaleOverrides = {}): number {
+export function seedSale(productId: string, overrides: SaleOverrides = {}): string {
   const [row] = getDb()
     .insert(sales)
     .values({
@@ -140,7 +148,7 @@ type ExpenseOverrides = Partial<{
   cancelled: boolean;
 }>;
 
-export function seedExpense(overrides: ExpenseOverrides = {}): number {
+export function seedExpense(overrides: ExpenseOverrides = {}): string {
   const [row] = getDb()
     .insert(expenses)
     .values({

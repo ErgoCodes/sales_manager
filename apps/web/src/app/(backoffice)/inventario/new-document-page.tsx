@@ -58,8 +58,8 @@ export async function NewDocumentPage({ kind, searchParams }: { kind: SingleLoca
         ← Inventario
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold">{TITLES[kind]}</h1>
-        <p className="text-sm opacity-70">
+        <h1 className="text-2xl font-semibold tracking-tight">{TITLES[kind]}</h1>
+        <p className="text-sm text-muted-foreground">
           {location.name} · {HELP[kind]}
         </p>
       </div>

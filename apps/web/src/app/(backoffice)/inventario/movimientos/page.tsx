@@ -6,6 +6,7 @@ import { Pager } from '@/components/admin/pager';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableEmpty } from '@/components/ui/table-empty';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { getMe } from '@/lib/api/me';
 import { parseId } from '@/lib/admin/form-ids';
@@ -79,11 +80,11 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
       <Link href={`/inventario?locationId=${location.id}`} className="text-sm underline">
         ← Inventario
       </Link>
-      <h1 className="text-2xl font-semibold">Movimientos</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Movimientos</h1>
 
       <form method="get" action="/inventario/movimientos" className="flex flex-wrap items-end gap-3" aria-label="Filtros de movimientos">
         <div className="space-y-1">
-          <label htmlFor="movements-location" className="text-sm font-medium">
+          <label htmlFor="movements-location" className="block text-sm font-medium">
             Punto de venta
           </label>
           <select id="movements-location" name="locationId" defaultValue={location.id} className={`${SELECT_CLASS} w-48`}>
@@ -96,7 +97,7 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="movements-product" className="text-sm font-medium">
+          <label htmlFor="movements-product" className="block text-sm font-medium">
             Producto
           </label>
           <select id="movements-product" name="productId" defaultValue={productId ?? ''} className={`${SELECT_CLASS} w-48`}>
@@ -109,7 +110,7 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="movements-kind" className="text-sm font-medium">
+          <label htmlFor="movements-kind" className="block text-sm font-medium">
             Tipo
           </label>
           <select id="movements-kind" name="kind" defaultValue={kind ?? ''} className={`${SELECT_CLASS} w-48`}>
@@ -122,13 +123,13 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="movements-from" className="text-sm font-medium">
+          <label htmlFor="movements-from" className="block text-sm font-medium">
             Desde (UTC)
           </label>
           <Input id="movements-from" name="from" type="date" defaultValue={from ? search.from : undefined} className="w-40" />
         </div>
         <div className="space-y-1">
-          <label htmlFor="movements-to" className="text-sm font-medium">
+          <label htmlFor="movements-to" className="block text-sm font-medium">
             Hasta (UTC)
           </label>
           <Input id="movements-to" name="to" type="date" defaultValue={to ? search.to : undefined} className="w-40" />
@@ -173,13 +174,11 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
                 </TableRow>
               ))}
               {list.data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={showCost ? 7 : 6}>No hay movimientos para mostrar.</TableCell>
-                </TableRow>
+                <TableEmpty colSpan={showCost ? 7 : 6} title="No hay movimientos para mostrar." />
               ) : null}
             </TableBody>
           </Table>
-          <Pager basePath="/inventario/movimientos" nextCursor={list.data.nextCursor} extraQuery={filters} />
+          <Pager basePath="/inventario/movimientos" cursor={search.cursor} nextCursor={list.data.nextCursor} extraQuery={filters} />
         </>
       )}
     </div>

@@ -1,4 +1,4 @@
-import type { Money } from '@monaco/contracts';
+import type { Money, SaleSyncFlag } from '@monaco/contracts';
 import type { PaymentMethod } from '@monaco/domain';
 
 import type { InventoryScope } from '../../inventory/domain/inventory-ports';
@@ -12,6 +12,11 @@ export interface NewSaleHeader {
   readonly cashierUserId: string;
   readonly occurredAt: Date;
   readonly payloadHash: string;
+  /** The register that pushed it; null for a sale recorded without one. */
+  readonly deviceId: string | null;
+  /** Who pushed someone else's sale; null when the cashier did. */
+  readonly adoptedBy: string | null;
+  readonly syncFlags: readonly SaleSyncFlag[];
 }
 
 /** A `sale_lines` row; `locationId`, `occurredAt` and `cashierUserId` are copied from the header. */
@@ -33,9 +38,8 @@ export interface StoredSaleLine extends NewSaleLine {
 }
 
 export interface StoredSale extends NewSaleHeader {
-  readonly deviceId: string | null;
   readonly createdAt: Date;
-  /** By product id: a product appears once per sale. */
+  /** By product id, then in the order they were recorded. */
   readonly lines: readonly StoredSaleLine[];
 }
 

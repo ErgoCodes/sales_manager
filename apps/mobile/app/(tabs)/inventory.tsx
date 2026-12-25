@@ -14,7 +14,8 @@ import { getLastSaleDates } from "@/db/queries";
 import { getProductThreshold } from "@monaco/domain";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { formatCurrency } from "@monaco/domain";
-import { isNearExpiration, isStagnant } from "@monaco/domain";
+import { getLink } from "@/db/sync/state";
+import { productAlerts } from "@/lib/product-alerts";
 
 interface ProductWithValue extends ProductWithStock {
   value: number;
@@ -27,6 +28,7 @@ interface ProductWithValue extends ProductWithStock {
 export default function InventoryScreen() {
   const c = useAppColors();
   const [products, setProducts] = useState<ProductWithValue[]>([]);
+  const [linked, setLinked] = useState(false);
   const [totalInventory, setTotalInventory] = useState(0);
   const [filter, setFilter] = useState<"all" | "low" | "stagnant">("all");
 
@@ -41,6 +43,8 @@ export default function InventoryScreen() {
         ]);
         if (!active) return;
         const generalThreshold = Number(thresholdStr ?? 5);
+        const isLinked = getLink() !== null;
+        setLinked(isLinked);
         let total = 0;
         const withValue = list.map((p) => {
           const val = p.stock * (p.averageCost ?? 0);
@@ -51,13 +55,10 @@ export default function InventoryScreen() {
             value: val,
             threshold,
             isLow: p.stock < threshold,
-            isStagnant: isStagnant({
-              stock: p.stock,
-              lastSaleDate: lastSaleDates.get(p.id) ?? null,
-            }),
-            isNearExpiration: isNearExpiration({
-              expirationDate: p.expirationDate,
-            }),
+            ...productAlerts(
+              { ...p, lastSaleDate: lastSaleDates.get(p.id) },
+              isLinked
+            ),
           };
         });
         setProducts(withValue);
@@ -97,7 +98,7 @@ export default function InventoryScreen() {
           onPress={() => setFilter("low")}
         />
         <Chip
-          label="Estancados"
+          label={linked ? "Por vencer" : "Estancados"}
           active={filter === "stagnant"}
           count={stagnantCount}
           accent={c.warning}
@@ -147,7 +148,7 @@ export default function InventoryScreen() {
                 stock
               </Text>
             </HeroCard>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(index * 30).duration(280)}>
@@ -158,7 +159,7 @@ export default function InventoryScreen() {
               className="active:opacity-85"
             >
               <View
-                className={`flex-row rounded-2xl p-3.5 gap-3 shadow-sm ${item.isLow ? "bg-semantic-low-stock-bg border-l-4 border-semantic-danger" : "bg-surface"}`}
+                className={`flex-row rounded-2xl p-3.5 gap-3 shadow-sm ${item.isLow ? "bg-low-stock-bg border-l-4 border-danger" : "bg-surface"}`}
               >
                 <View className="flex-1 gap-1.5">
                   <View className="flex-row items-center gap-2 flex-wrap">
@@ -202,7 +203,7 @@ export default function InventoryScreen() {
                 <View className="items-end justify-center min-w-[64px]">
                   <Text
                     style={{ fontVariant: ["tabular-nums"] }}
-                    className={`text-[24px] font-extrabold tracking-[-0.5px] ${item.isLow ? "text-semantic-danger" : "text-text-strong"}`}
+                    className={`text-[24px] font-extrabold tracking-[-0.5px] ${item.isLow ? "text-danger" : "text-text-strong"}`}
                   >
                     {item.stock}
                   </Text>
@@ -210,7 +211,7 @@ export default function InventoryScreen() {
                     {item.unitOfMeasure}
                   </Text>
                   {item.isLow ? (
-                    <Text className="text-[10px] text-semantic-danger mt-0.5">
+                    <Text className="text-[10px] text-danger mt-0.5">
                       min {item.threshold}
                     </Text>
                   ) : null}

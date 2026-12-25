@@ -1,3 +1,4 @@
+import { InlineAlert } from '@/components/ui/inline-alert';
 import type { HealthResult } from '@/lib/api/health';
 import { cn } from '@/lib/utils';
 
@@ -10,31 +11,23 @@ const MESSAGES = {
 export function HealthStatus({ result }: { result: HealthResult }) {
   if (!result.ok) {
     return (
-      <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100">
-        <p className="font-medium">No se pudo consultar la API</p>
-        <p className="text-sm">
-          {MESSAGES[result.reason]}
-        </p>
-      </div>
+      <InlineAlert variant="error" title="No se pudo consultar la API">
+        {MESSAGES[result.reason]}
+      </InlineAlert>
     );
   }
 
   const { status, db, version } = result.health;
   const healthy = status === 'ok' && db === 'up';
   return (
-    <div
-      role="status"
-      className={cn(
-        'rounded-lg border p-4',
-        healthy
-          ? 'border-green-300 bg-green-50 text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-100'
-          : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100',
-      )}
-    >
-      <p className="font-medium">
-        API: {status} · DB: {db}
-      </p>
-      <p className="text-sm">Versión {version}</p>
+    <div role="status" className="flex max-w-md items-start gap-3 rounded-2xl border bg-card p-4 shadow-xs">
+      <span aria-hidden className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', healthy ? 'bg-success' : 'bg-warning')} />
+      <div className="space-y-0.5">
+        <p className="font-medium">
+          API: {status} · DB: {db}
+        </p>
+        <p className="text-sm text-muted-foreground">Versión {version}</p>
+      </div>
     </div>
   );
 }

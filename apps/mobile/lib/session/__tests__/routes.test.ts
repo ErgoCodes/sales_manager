@@ -39,9 +39,10 @@ describe('accountRedirectFor', () => {
     },
   };
 
-  it('lets a signed-in user stay on the account screen and on "Hoy"', () => {
+  it('lets a signed-in user stay on the account screen, "Hoy" and the dashboard', () => {
     expect(accountRedirectFor(signedIn, '/account')).toBeNull();
     expect(accountRedirectFor(signedIn, '/account/today')).toBeNull();
+    expect(accountRedirectFor(signedIn, '/account/dashboard')).toBeNull();
   });
 
   it('sends a signed-in user away from the login and password screens to the account screen', () => {
@@ -52,6 +53,7 @@ describe('accountRedirectFor', () => {
   it('sends a signed-out user from "Hoy" to the login, and a pending password change to its screen', () => {
     expect(accountRedirectFor({ status: 'signedOut' }, '/account/today')).toBe('/account/login');
     expect(accountRedirectFor({ status: 'mustChangePassword', me: null }, '/account/today')).toBe('/account/change-password');
+    expect(accountRedirectFor({ status: 'signedOut' }, '/account/dashboard')).toBe('/account/login');
   });
 
   it('decides nothing while loading or unreachable', () => {

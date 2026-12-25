@@ -46,6 +46,15 @@ describe('inventory stock page', () => {
     expect(out).toContain('No hay productos para mostrar');
   });
 
+  it('marks a negative stock as "Revisar", linked to the movements of the product (ADR 0009)', async () => {
+    asUser(['inventory:view', at(L1)]);
+    serve({ '/locations': locations, '/locations/{locationId}/stock': () => page([stockItem({ productId: P2, quantity: -1, isLow: true })]) });
+    const out = await html(InventoryPage(search()));
+    expect(out).toContain('Revisar');
+    expect(out).toContain(`/inventario/movimientos?locationId=${L1}&amp;productId=${P2}`);
+    expect(out).not.toContain('Bajo stock');
+  });
+
   it('offers a transfer only with inventory:transfer in at least two locations (D7)', async () => {
     serve({ '/locations': locations, '/locations/{locationId}/stock': () => page([]) });
     asUser(['inventory:transfer', at(L1, L2)]);

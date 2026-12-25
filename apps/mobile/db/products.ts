@@ -3,6 +3,7 @@ import { and, eq, like } from 'drizzle-orm';
 import { getDb } from './client';
 import { calculateAllStocks } from './queries';
 import { type NewProduct, type Product, products } from './schema';
+import { assertCatalogIsLocal } from './sync/state';
 
 export type ProductWithStock = Product & { stock: number };
 
@@ -40,12 +41,13 @@ export async function listProducts(opts: ListOptions = {}): Promise<ProductWithS
   return rows.map((p) => ({ ...p, stock: stockMap.get(p.id) ?? 0 }));
 }
 
-export async function getProduct(id: number): Promise<Product | undefined> {
+export async function getProduct(id: string): Promise<Product | undefined> {
   const [row] = await getDb().select().from(products).where(eq(products.id, id));
   return row;
 }
 
-export async function createProduct(data: ProductData): Promise<number> {
+export async function createProduct(data: ProductData): Promise<string> {
+  assertCatalogIsLocal();
   const [row] = await getDb()
     .insert(products)
     .values({
@@ -56,14 +58,17 @@ export async function createProduct(data: ProductData): Promise<number> {
   return row.id;
 }
 
-export async function updateProduct(id: number, data: ProductData): Promise<void> {
+export async function updateProduct(id: string, data: ProductData): Promise<void> {
+  assertCatalogIsLocal();
   await getDb().update(products).set(data).where(eq(products.id, id));
 }
 
-export async function archiveProduct(id: number): Promise<void> {
+export async function archiveProduct(id: string): Promise<void> {
+  assertCatalogIsLocal();
   await getDb().update(products).set({ active: false }).where(eq(products.id, id));
 }
 
-export async function restoreProduct(id: number): Promise<void> {
+export async function restoreProduct(id: string): Promise<void> {
+  assertCatalogIsLocal();
   await getDb().update(products).set({ active: true }).where(eq(products.id, id));
 }

@@ -22,7 +22,8 @@ import {
 import { Radius, Shadows } from "@/constants/theme";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { calculateTransferPrice } from "@monaco/domain";
-import { isNearExpiration, isStagnant } from "@monaco/domain";
+import { getLink } from "@/db/sync/state";
+import { productAlerts } from "@/lib/product-alerts";
 import { safeWrite } from "@/lib/safe-write";
 
 const positivePrice = (msg: string) =>
@@ -90,7 +91,7 @@ export default function ProductFormScreen() {
   useEffect(() => {
     if (isNew) return;
     (async () => {
-      const p = await getProduct(Number(id));
+      const p = await getProduct(id);
       if (!p) return;
       reset({
         name: p.name,
@@ -105,17 +106,21 @@ export default function ProductFormScreen() {
       });
 
       const [stock, lastSaleDate, pctStr, surchargeStr] = await Promise.all([
-        calculateStock(Number(id)),
-        getLastSaleDate(Number(id)),
+        calculateStock(id),
+        getLastSaleDate(id),
         getConfig(CONFIG_KEYS.stagnantDiscountPercent),
         getConfig(CONFIG_KEYS.transferSurchargePercent),
       ]);
       setCurrentStock(stock);
       setDiscountPct(Number(pctStr ?? 15));
       setTransferSurchargePct(Number(surchargeStr ?? 10));
+      const alerts = productAlerts(
+        { stock, lastSaleDate, expirationDate: p.expirationDate },
+        getLink() !== null
+      );
       setStagnantInfo({
-        stagnant: isStagnant({ stock, lastSaleDate }),
-        nearExpiration: isNearExpiration({ expirationDate: p.expirationDate }),
+        stagnant: alerts.isStagnant,
+        nearExpiration: alerts.isNearExpiration,
       });
     })();
   }, [id, isNew, reset]);
@@ -155,7 +160,7 @@ export default function ProductFormScreen() {
       if (isNew) {
         await createProduct(data);
       } else {
-        await updateProduct(Number(id), data);
+        await updateProduct(id, data);
       }
 
       if (
@@ -445,7 +450,7 @@ export default function ProductFormScreen() {
                 ? "Crear producto"
                 : "Guardar cambios"
           }
-          onPress={onSubmit}
+          onPress={() => void onSubmit()}
           disabled={isSubmitting}
         />
       </ScrollView>

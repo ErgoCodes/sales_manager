@@ -3,7 +3,7 @@ import type { SQL } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PostgresThrottlerStorage } from '../postgres-throttler.storage';
-import { credentialTracker, ipTracker, RATE_LIMITS } from '../rate-limit.module';
+import { credentialTracker, deviceTracker, DeviceThrottle, ipTracker, isDeviceRoute, RATE_LIMITS } from '../rate-limit.module';
 
 describe('PostgresThrottlerStorage', () => {
   const dialect = new PgDialect();
@@ -67,5 +67,23 @@ describe('trackers', () => {
   it('back off progressively up to a cap, never a permanent lock', () => {
     expect(RATE_LIMITS.maxBlockMs).toBeGreaterThan(RATE_LIMITS.credential.blockDuration);
     expect(Number.isFinite(RATE_LIMITS.maxBlockMs)).toBe(true);
+  });
+});
+
+describe('the device throttler', () => {
+  class Marked {
+    route() {}
+  }
+  DeviceThrottle()(Marked);
+  class Plain {
+    route() {}
+  }
+  const context = (target: typeof Marked | typeof Plain) => ({ getClass: () => target, getHandler: () => target.prototype.route }) as never;
+
+  it('counts per register and only runs on the routes marked for it', () => {
+    expect(deviceTracker({ actor: { userId: 'u', deviceId: 'd1' } })).toBe('device:d1');
+    expect(deviceTracker({})).toBe('device:unknown');
+    expect(isDeviceRoute(context(Marked))).toBe(true);
+    expect(isDeviceRoute(context(Plain))).toBe(false);
   });
 });

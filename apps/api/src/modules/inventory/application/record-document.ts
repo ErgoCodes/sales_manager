@@ -1,5 +1,6 @@
 import type { AuditEventType, ExitReason, InventoryDocument, InventoryDocumentKind, InventoryMovementKind, Money } from '@monaco/contracts';
 import {
+  addQuantities,
   assertStockNotNegative,
   averageCostAfterEntry,
   averageCostAfterTransferIn,
@@ -87,9 +88,20 @@ export interface WrittenLine {
 /**
  * Rows that belong to the document and must be written in its transaction, after its
  * movements and before its audit event (the `sales` and `sale_lines` of a sale). It gets
- * the written lines in the plan's order. Not called on an idempotent replay.
+ * the written lines in the plan's order and the pairs left below zero (only under the
+ * `flag` policy). Not called on an idempotent replay.
  */
-export type WriteExtension = (written: readonly WrittenLine[]) => Promise<void>;
+export type WriteExtension = (written: readonly WrittenLine[], shortages: readonly StockShortage[]) => Promise<void>;
+
+/**
+ * What to do when a line would leave its pair below zero (ADR 0006, SP5 amendment):
+ *  - `reject`: the whole document fails with `InsufficientStock`. The rule for everything
+ *    a person records online;
+ *  - `flag`: it is written anyway and the shortages are reported. Only for synced sales
+ *    (the goods already left and were paid for) and for the halves of a correction, whose
+ *    net effect `writeCorrection` checks.
+ */
+export type ShortfallPolicy = 'reject' | 'flag';
 
 export interface RecordedDocument {
   readonly document: InventoryDocument;
@@ -119,6 +131,7 @@ export async function writeDocument(
   { actor, ip }: AdminRequest,
   plan: DocumentPlan,
   extend?: WriteExtension,
+  shortfallPolicy: ShortfallPolicy = 'reject',
 ): Promise<RecordedDocument> {
   const inserted = await scope.ledger.insertDocumentHeader({
     id: plan.id,
@@ -144,15 +157,15 @@ export async function writeDocument(
   const stock = await scope.ledger.sumStock(pairs);
 
   const { movements, projections, replays, shortages } = compute(plan, stock, averageCost, products);
-  if (shortages.length > 0) throw new InsufficientStock(shortages);
+  if (shortages.length > 0 && shortfallPolicy === 'reject') throw new InsufficientStock(shortages);
 
   await scope.ledger.insertMovements(plan.id, movements);
   for (const projection of projections) await scope.ledger.setAverageCost(projection.pair, projection.averageCost);
   // A reversal of a blending line: the pair's cost is the replay of its ledger without the reversed document.
   for (const pair of replays) await scope.ledger.setAverageCost(pair, replayAverageCost(await scope.ledger.pairLedger(pair)));
-  // No shortages: `compute` returned one movement per planned line, in the plan's order.
+  // `compute` returns one movement per planned line, in the plan's order.
   if (extend) {
-    await extend(plan.lines.map((line, index) => ({ line, unitCost: movements[index]!.unitCost, currency: products.get(line.productId)!.currency })));
+    await extend(plan.lines.map((line, index) => ({ line, unitCost: movements[index]!.unitCost, currency: products.get(line.productId)!.currency })), shortages);
   }
   await scope.audit.record({
     type: plan.auditType,
@@ -184,7 +197,7 @@ async function replay(scope: InventoryScope, plan: DocumentPlan, actor: AdminReq
 }
 
 /** `FOR SHARE` on the locations and the products: a concurrent archive serializes with this document. Returns the products by id. */
-async function lockParents(scope: InventoryScope, plan: DocumentPlan): Promise<ReadonlyMap<string, ProductState>> {
+async function lockParents(scope: InventoryScope, plan: Pick<DocumentPlan, 'lines'>): Promise<ReadonlyMap<string, ProductState>> {
   const locationIds = [...new Set(plan.lines.map((line) => line.locationId))];
   const locations = new Map((await scope.ledger.lockLocations(locationIds)).map((location) => [location.id, location]));
   for (const id of locationIds) {
@@ -227,7 +240,8 @@ function compute(
     } catch (error) {
       if (!(error instanceof InsufficientStockError)) throw error;
       shortages.push({ productId: line.productId, available: error.available, shortBy: error.shortBy });
-      continue;
+      // The movement is still computed: under `flag` it is written, under `reject` it is discarded.
+      running.set(pairKey(pair), addQuantities(currentStock, delta));
     }
     const valuation = line.valuation;
     const movement = { ...pair, kind: line.kind, quantityDelta: delta };
@@ -256,4 +270,55 @@ function compute(
     }
   }
   return { movements, projections, replays, shortages };
+}
+
+/** The two documents of a correction: undo `reversal.reversesDocumentId`, then record what should have been. */
+export interface CorrectionPlan {
+  readonly reversal: DocumentPlan;
+  readonly replacement: DocumentPlan;
+  readonly extend?: WriteExtension;
+}
+
+/**
+ * Reverses a document and records its replacement in the caller's transaction (SP5): the
+ * stock rule applies to the net effect, so lowering an entry of 10 to 8 works with 8 left.
+ * Every parent and pair of both documents is locked first, in the global order; the two
+ * scripts then only re-lock what this transaction already holds.
+ */
+export async function writeCorrection(
+  scope: InventoryScope,
+  request: AdminRequest,
+  { reversal, replacement, extend }: CorrectionPlan,
+  shortfallPolicy: ShortfallPolicy,
+): Promise<RecordedDocument> {
+  const lines = [...reversal.lines, ...replacement.lines];
+  await lockParents(scope, { lines });
+  const unique = new Map(lines.map((line) => [pairKey(line), { locationId: line.locationId, productId: line.productId }]));
+  const pairs = sortPairs([...unique.values()]);
+  await scope.ledger.ensureLocationProducts(pairs);
+  await scope.ledger.lockLocationProducts(pairs);
+
+  const undone = await writeDocument(scope, request, reversal, undefined, 'flag');
+  const recorded = await writeDocument(scope, request, replacement, extend, 'flag');
+  // Both ids are new or both are a retry: anything else mixes two different corrections.
+  if (undone.created !== recorded.created) throw new IdempotencyConflict();
+  if (recorded.created && shortfallPolicy === 'reject') await assertNetStock(scope, lines, pairs);
+  return recorded;
+}
+
+async function assertNetStock(scope: InventoryScope, lines: readonly PlannedLine[], pairs: readonly PairKey[]): Promise<void> {
+  const net = new Map<string, number>();
+  for (const line of lines) net.set(pairKey(line), addQuantities(net.get(pairKey(line)) ?? 0, movementDelta(line.kind, line.quantity)));
+  const stock = await scope.ledger.sumStock(pairs);
+  const shortages = pairs.flatMap((pair): StockShortage[] => {
+    const change = net.get(pairKey(pair))!;
+    try {
+      assertStockNotNegative(addQuantities(stock.get(pairKey(pair)) ?? 0, -change), [change]);
+      return [];
+    } catch (error) {
+      if (!(error instanceof InsufficientStockError)) throw error;
+      return [{ productId: pair.productId, available: error.available, shortBy: error.shortBy }];
+    }
+  });
+  if (shortages.length > 0) throw new InsufficientStock(shortages);
 }

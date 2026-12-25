@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Pressable, Text, View } from "react-native";
 
-import { Radius, Shadows } from "@/constants/theme";
+import { Palette, Radius, Shadows } from "@/constants/theme";
 
 interface SnackbarProps {
   visible: boolean;
@@ -25,7 +25,8 @@ export function Snackbar({
   onDismiss,
   duration = 5000,
 }: SnackbarProps) {
-  const opacity = useRef(new Animated.Value(0)).current;
+  // One Animated.Value for the component's life, without reading a ref during render.
+  const [opacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!visible) return;
@@ -69,13 +70,13 @@ export function Snackbar({
           justifyContent: "space-between",
           gap: 12,
           borderRadius: Radius.lg,
-          backgroundColor: "#1E293B",
+          backgroundColor: Palette.light.toast,
           paddingHorizontal: 16,
           paddingVertical: 12,
           boxShadow: Shadows.lg,
         }}
       >
-        <Text style={{ flex: 1, color: "#FFFFFF", fontSize: 14 }}>
+        <Text style={{ flex: 1, color: Palette.light.surface, fontSize: 14 }}>
           {message}
         </Text>
         {actionLabel && onAction ? (
@@ -89,7 +90,7 @@ export function Snackbar({
           >
             <Text
               style={{
-                color: "#5EEAD4",
+                color: Palette.light.toastAction,
                 fontSize: 14,
                 fontWeight: "700",
                 textTransform: "uppercase",

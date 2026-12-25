@@ -1,7 +1,13 @@
+import { MAX_ONBOARDING_BODY_BYTES, MAX_SYNC_BODY_BYTES } from '@monaco/contracts';
 import { HttpException } from '@nestjs/common';
 import { json, type NextFunction, type Request, type RequestHandler, type Response, urlencoded } from 'express';
 
 export const BODY_LIMIT = '100kb';
+/** The only routes with a larger body: a batch of operations and the opening catalog of a register (SP5). */
+const LARGER_BODIES: Readonly<Record<string, number>> = {
+  '/sync/push': MAX_SYNC_BODY_BYTES,
+  '/sync/onboarding': MAX_ONBOARDING_BODY_BYTES,
+};
 
 /**
  * Fixed messages for body-parser errors. Their own text can quote the payload
@@ -38,5 +44,8 @@ function guarded(parser: RequestHandler): RequestHandler {
  * those responses are logged and carry `x-request-id`.
  */
 export function bodyParsers(): RequestHandler[] {
-  return [json({ limit: BODY_LIMIT }), urlencoded({ limit: BODY_LIMIT, extended: false })].map(guarded);
+  const standard = json({ limit: BODY_LIMIT });
+  const larger = new Map(Object.entries(LARGER_BODIES).map(([path, limit]) => [path, json({ limit })]));
+  const byRoute: RequestHandler = (req, res, next) => (larger.get(req.path) ?? standard)(req, res, next);
+  return [byRoute, urlencoded({ limit: BODY_LIMIT, extended: false })].map(guarded);
 }

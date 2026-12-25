@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import { FormDialog } from '@/components/admin/form-dialog';
 import { ErrorNotice } from '@/components/admin/page-state';
 import { Pager } from '@/components/admin/pager';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableEmpty } from '@/components/ui/table-empty';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { listAll } from '@/lib/api/list-all';
 import { getMe } from '@/lib/api/me';
@@ -33,8 +34,8 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Dispositivos</h1>
-      <p className="text-sm opacity-70">{userId ? 'Dispositivos del usuario elegido.' : 'Tus dispositivos con sesión iniciada.'}</p>
+      <h1 className="text-2xl font-semibold tracking-tight">Dispositivos</h1>
+      <p className="text-sm text-muted-foreground">{userId ? 'Dispositivos del usuario elegido.' : 'Tus dispositivos con sesión iniciada.'}</p>
       {canManageOthers ? (
         // A GET form: it only filters the list, it never changes state.
         <form method="get" action="/dispositivos" className="flex max-w-xl items-end gap-2">
@@ -68,6 +69,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                 <TableHead>Dispositivo</TableHead>
                 <TableHead>Plataforma</TableHead>
                 <TableHead>Último uso (UTC)</TableHead>
+                <TableHead>Sincronización (UTC)</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
@@ -77,11 +79,17 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                 <TableRow key={device.id}>
                   <TableCell className="max-w-xs truncate" title={device.label}>
                     {device.label}
-                    {device.current ? <Badge className="ml-2">Este dispositivo</Badge> : null}
+                    {device.current ? <StatusBadge tone="info" className="ml-2">Este dispositivo</StatusBadge> : null}
                   </TableCell>
                   <TableCell>{device.platform}</TableCell>
                   <TableCell>{formatDateTime(device.lastSeenAt)}</TableCell>
-                  <TableCell>{device.revokedAt ? <Badge variant="secondary">Revocado</Badge> : <Badge variant="outline">Activo</Badge>}</TableCell>
+                  <TableCell>
+                    {device.lastSyncAt ? formatDateTime(device.lastSyncAt) : '—'}
+                    {device.pendingOperations ? (
+                      <StatusBadge tone="warning" className="ml-2">{`${device.pendingOperations} ${device.pendingOperations === 1 ? 'pendiente' : 'pendientes'}`}</StatusBadge>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>{device.revokedAt ? <StatusBadge tone="neutral">Revocado</StatusBadge> : <StatusBadge tone="success">Activo</StatusBadge>}</TableCell>
                   <TableCell className="text-right">
                     {device.revokedAt ? null : (
                       <FormDialog
@@ -99,13 +107,11 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                 </TableRow>
               ))}
               {list.data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5}>No hay dispositivos para mostrar.</TableCell>
-                </TableRow>
+                <TableEmpty colSpan={6} title="No hay dispositivos para mostrar." />
               ) : null}
             </TableBody>
           </Table>
-          <Pager basePath="/dispositivos" nextCursor={list.data.nextCursor} extraQuery={userId ? { userId } : undefined} />
+          <Pager basePath="/dispositivos" cursor={query.cursor} nextCursor={list.data.nextCursor} extraQuery={userId ? { userId } : undefined} />
         </>
       )}
     </div>

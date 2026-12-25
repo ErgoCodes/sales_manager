@@ -9,7 +9,7 @@ import { Input } from "./input";
 import { Text } from "./text";
 
 export interface SelectedProduct {
-  id: number;
+  id: string;
   name: string;
   unitOfMeasure: string;
   costPrice: number | null;

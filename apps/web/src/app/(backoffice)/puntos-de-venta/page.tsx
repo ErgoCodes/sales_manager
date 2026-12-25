@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { FormDialog } from '@/components/admin/form-dialog';
 import { ErrorNotice } from '@/components/admin/page-state';
 import { Pager } from '@/components/admin/pager';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableEmpty } from '@/components/ui/table-empty';
 import { callApi, requestInit } from '@/lib/api/admin';
 import { getMe } from '@/lib/api/me';
 import { canAny } from '@/lib/permissions';
@@ -20,7 +21,7 @@ export default async function LocationsPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Puntos de venta</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Puntos de venta</h1>
         {canManage ? (
           <FormDialog trigger="Nuevo punto de venta" triggerVariant="default" title="Nuevo punto de venta" submitLabel="Crear" action={createLocationAction}>
             <LocationFields />
@@ -45,7 +46,7 @@ export default async function LocationsPage({ searchParams }: { searchParams: Pr
                 <TableRow key={location.id}>
                   <TableCell>{location.name}</TableCell>
                   <TableCell>{location.code}</TableCell>
-                  <TableCell>{location.archivedAt ? <Badge variant="secondary">Archivado</Badge> : <Badge>Activo</Badge>}</TableCell>
+                  <TableCell>{location.archivedAt ? <StatusBadge tone="neutral">Archivado</StatusBadge> : <StatusBadge tone="success">Activo</StatusBadge>}</TableCell>
                   {canManage ? (
                     <TableCell className="space-x-2 text-right">
                       {location.archivedAt ? null : (
@@ -63,13 +64,11 @@ export default async function LocationsPage({ searchParams }: { searchParams: Pr
                 </TableRow>
               ))}
               {list.data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={canManage ? 4 : 3}>No hay puntos de venta para mostrar.</TableCell>
-                </TableRow>
+                <TableEmpty colSpan={canManage ? 4 : 3} title="No hay puntos de venta para mostrar." />
               ) : null}
             </TableBody>
           </Table>
-          <Pager basePath="/puntos-de-venta" nextCursor={list.data.nextCursor} />
+          <Pager basePath="/puntos-de-venta" cursor={cursor} nextCursor={list.data.nextCursor} />
         </>
       )}
     </div>

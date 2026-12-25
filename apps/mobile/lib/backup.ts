@@ -5,6 +5,8 @@ import * as Sharing from 'expo-sharing';
 
 import { getExpoDb } from '@/db/client';
 import { CONFIG_KEYS, setConfig } from '@/db/config';
+import { afterRestore } from '@/db/sync';
+import { keepPreUuidBackup, PRE_UUID_BACKUP_NAME } from '@/lib/pre-uuid-backup';
 
 // Los 16 primeros bytes de todo archivo SQLite 3 son este header fijo.
 const SQLITE_HEADER = new Uint8Array([
@@ -24,6 +26,40 @@ function toFileUri(path: string): string {
   return path.startsWith('file:') ? path : `file://${path}`;
 }
 
+function preUuidBackupFile(): File {
+  const databaseUri = toFileUri(getExpoDb().$client.databasePath);
+  return new File(databaseUri.replace(/[^/]+$/, PRE_UUID_BACKUP_NAME));
+}
+
+/** Debe llamarse antes de migrar. Lanza si no pudo copiar la base: no se debe migrar. */
+export function protectBeforeMigration(): void {
+  const file = preUuidBackupFile();
+  keepPreUuidBackup(getExpoDb().$client, {
+    path: decodeURIComponent(file.uri.replace(/^file:\/\//, '')),
+    exists: file.exists,
+    modifiedAt: file.exists ? file.modificationTime : null,
+    delete: () => file.delete(),
+  });
+}
+
+export function hasPreUuidBackup(): boolean {
+  return preUuidBackupFile().exists;
+}
+
+async function shareFile(file: File): Promise<void> {
+  if (!(await Sharing.isAvailableAsync())) {
+    throw new Error('Compartir archivos no está disponible en este dispositivo.');
+  }
+  await Sharing.shareAsync(file.uri);
+}
+
+/** Comparte la copia hecha antes de la actualización de ids. */
+export async function exportPreUuidBackup(): Promise<void> {
+  const file = preUuidBackupFile();
+  if (!file.exists) throw new Error('La copia previa a la actualización ya no existe.');
+  await shareFile(file);
+}
+
 export async function exportBackup(): Promise<void> {
   const db = getExpoDb();
   // SQLite en modo WAL mantiene escrituras recientes en un archivo -wal aparte;
@@ -35,19 +71,15 @@ export async function exportBackup(): Promise<void> {
     throw new Error('No se encontró la base de datos para respaldar.');
   }
 
-  const backupName = `respaldo_monaco_${format(new Date(), 'yyyy-MM-dd')}.db`;
+  const backupName = `respaldo_sales_manager_${format(new Date(), 'yyyy-MM-dd')}.db`;
   const backupFile = new File(Paths.cache, backupName);
   if (backupFile.exists) {
     // Reintentar el mismo día pisaría un respaldo previo con el mismo nombre.
     backupFile.delete();
   }
-  sourceFile.copy(backupFile);
+  await sourceFile.copy(backupFile);
 
-  const canShare = await Sharing.isAvailableAsync();
-  if (!canShare) {
-    throw new Error('Compartir archivos no está disponible en este dispositivo.');
-  }
-  await Sharing.shareAsync(backupFile.uri);
+  await shareFile(backupFile);
 
   await setConfig(CONFIG_KEYS.lastBackup, format(new Date(), 'yyyy-MM-dd'));
 }
@@ -72,7 +104,7 @@ export async function pickAndValidateBackupFile(): Promise<DocumentPicker.Docume
   const handle = file.open();
   let header: Uint8Array;
   try {
-    header = handle.readBytes(16);
+    header = await handle.readBytes(16);
   } finally {
     handle.close();
   }
@@ -98,5 +130,20 @@ export async function restoreBackup(asset: DocumentPicker.DocumentPickerAsset): 
   const bytes = await sourceFile.bytes();
   // `write` trunca y sobrescribe el contenido existente, a diferencia de
   // `copy`, que falla si el destino ya existe.
-  targetFile.write(bytes);
+  await targetFile.write(bytes);
+  // The connection is closed: the next start tells the sync log that the server may be ahead of it.
+  const marker = restoredMarker();
+  if (!marker.exists) marker.create();
+}
+
+function restoredMarker(): File {
+  return new File(`${toFileUri(getExpoDb().$client.databasePath)}.restored`);
+}
+
+/** After the migrations of the first start with a restored file. */
+export function finishRestore(): void {
+  const marker = restoredMarker();
+  if (!marker.exists) return;
+  afterRestore();
+  marker.delete();
 }

@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Alert, FlatList, Pressable, Text, View } from "react-native";
@@ -23,6 +22,7 @@ import {
   Radius,
   Shadows,
 } from "@/constants/theme";
+import { businessToday } from "@/db/sync";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { exportToExcel } from "@/lib/excel";
 import { formatCurrency } from "@monaco/domain";
@@ -34,7 +34,7 @@ function methodLabel(method: string): string {
 }
 
 interface ProductGroup {
-  productId: number;
+  productId: string;
   productName: string;
   unitOfMeasure: string;
   totalQty: number;
@@ -44,7 +44,7 @@ interface ProductGroup {
 }
 
 interface LowStockItem {
-  id: number;
+  id: string;
   name: string;
   stock: number;
   threshold: number;
@@ -69,7 +69,7 @@ function methodBadge(method: string): { tone: BadgeTone; label: string } {
 }
 
 function groupByProduct(sales: SaleWithProduct[]): ProductGroup[] {
-  const map = new Map<number, ProductGroup>();
+  const map = new Map<string, ProductGroup>();
   for (const s of sales) {
     let g = map.get(s.productId);
     if (!g) {
@@ -94,14 +94,14 @@ function groupByProduct(sales: SaleWithProduct[]): ProductGroup[] {
 
 export default function DailyReportScreen() {
   const c = useAppColors();
-  const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [date, setDate] = useState(businessToday());
   const [summary, setSummary] = useState<DailySummary>(EMPTY_SUMMARY);
   const [rows, setRows] = useState<ProductGroup[]>([]);
   const [inventory, setInventory] = useState<Inventory>({
     totalValue: 0,
     lowStock: [],
   });
-  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [exporting, setExporting] = useState(false);
 
   const load = useCallback(() => {
@@ -143,7 +143,7 @@ export default function DailyReportScreen() {
     [rows]
   );
 
-  const toggle = useCallback((id: number) => {
+  const toggle = useCallback((id: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);

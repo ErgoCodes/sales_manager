@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import type { ExceptionMapper } from '../../../common/http/all-exceptions.filter';
+import { pgError, REVERSED_ONCE_CONSTRAINT } from '../../../infrastructure/db/pg-error';
 import {
   AlreadyReversed,
   ArchivedResource,
@@ -11,18 +12,6 @@ import {
 
 /** Deadlock (40P01) and serialization failure (40001): not expected given the lock order, never a 500. */
 const CONFLICT_SQLSTATES = new Set(['40P01', '40001']);
-
-/** The unique index that allows one reversal per document (ADR 0006 §1). */
-const REVERSED_ONCE_CONSTRAINT = 'inventory_documents_tenant_id_reverses_document_id_unique';
-
-/** The Postgres error itself, or the one a driver wrapper carries as `cause`. */
-function pgError(error: unknown): { code: string; constraint?: unknown } | undefined {
-  for (const candidate of [error, (error as { cause?: unknown } | null)?.cause]) {
-    const code = typeof candidate === 'object' && candidate !== null ? (candidate as { code?: unknown }).code : undefined;
-    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) return candidate as { code: string; constraint?: unknown };
-  }
-  return undefined;
-}
 
 const alreadyReversed = (message: string) => ({ status: HttpStatus.CONFLICT, body: { error: { code: 'ALREADY_REVERSED', message } } });
 

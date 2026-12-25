@@ -127,6 +127,13 @@
       "when": 1795350925011,
       "tag": "0017_sp4_sale_lines_kpi_idx_widen",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798076420684,
+      "tag": "0018_sp5_sync",
+      "breakpoints": true
     }
   ]
 }

@@ -227,14 +227,14 @@ export function InventoryDocumentForm({ kind, documentId, locationId, destinatio
             </div>
           );
         })}
-        {shown('lines', errors?.lines) ? <p className="text-xs text-red-600">{errors?.lines}</p> : null}
+        {shown('lines', errors?.lines) ? <p className="text-xs text-destructive">{errors?.lines}</p> : null}
         <Button type="button" variant="outline" size="sm" onClick={addLine} disabled={lines.length >= MAX_DOCUMENT_LINES}>
           Agregar línea
         </Button>
       </fieldset>
 
       {state.error ? (
-        <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+        <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
           <p>{state.error}</p>
           {state.shortages?.length ? <ShortageList shortages={state.shortages} products={byId} /> : null}
         </div>
@@ -254,7 +254,7 @@ export function InventoryDocumentForm({ kind, documentId, locationId, destinatio
 
 function FieldError({ id, error }: { id: string; error: string | undefined }) {
   return error ? (
-    <p id={`${id}-error`} className="text-xs text-red-600">
+    <p id={`${id}-error`} className="text-xs text-destructive">
       {error}
     </p>
   ) : null;

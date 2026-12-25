@@ -25,7 +25,7 @@ export function Card({
   let borderWidth = 0;
 
   if (variant === "tinted") {
-    bg = c.tealSoft;
+    bg = c.tintSoft;
   } else if (variant === "outline") {
     bg = c.surface;
     borderColor = c.border;

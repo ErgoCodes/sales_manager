@@ -82,7 +82,7 @@ jobs:
             || { echo "::error::apps/mobile/lib/api/schema.d.ts is stale. Run 'pnpm --filter mobile api:generate' and commit."; exit 1; }
 
   build:
-    name: Build (web, api image)
+    name: Build (web, Docker images)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -99,7 +99,9 @@ jobs:
         env:
           API_URL: http://localhost:4000
       - name: Build API Docker image
-        run: docker build -f apps/api/Dockerfile --build-arg NODE_IMAGE=node:24-alpine -t monaco-api:ci .
+        run: docker build -f apps/api/Dockerfile -t sales-manager-api:ci .
+      - name: Build web Docker image
+        run: docker build -f apps/web/Dockerfile -t sales-manager-web:ci .
 
   e2e:
     name: E2E (Playwright, real API + Postgres)

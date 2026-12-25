@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -18,6 +17,7 @@ import { Text } from "@/components/ui/text";
 import { getOutflowById, registerOutflow, updateOutflow } from "@/db/movements";
 import { calculateStock } from "@/db/queries";
 import { OUTFLOW_TYPES, type OutflowType } from "@/constants/expenses";
+import { businessToday } from "@/db/sync";
 import { Colors, Radius, Shadows } from "@/constants/theme";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { effectiveUnitCost } from "@monaco/domain";
@@ -35,7 +35,7 @@ const schema = z.object({
     .string()
     .min(1, "La fecha es obligatoria")
     .refine(
-      (v) => v <= format(new Date(), "yyyy-MM-dd"),
+      (v) => v <= businessToday(),
       "La fecha no puede ser futura"
     ),
   notes: z.string().optional(),
@@ -66,7 +66,7 @@ export default function OutflowScreen() {
     defaultValues: {
       quantity: "",
       unitCostPrice: "",
-      date: format(new Date(), "yyyy-MM-dd"),
+      date: businessToday(),
       notes: "",
     },
   });
@@ -74,7 +74,7 @@ export default function OutflowScreen() {
   useEffect(() => {
     if (id) {
       (async () => {
-        const row = await getOutflowById(Number(id));
+        const row = await getOutflowById(id);
         if (row) {
           setProduct({
             id: row.productId,
@@ -112,7 +112,7 @@ export default function OutflowScreen() {
     const result = await safeWrite(
       async () => {
         if (isEdit) {
-          await updateOutflow(Number(id), {
+          await updateOutflow(id, {
             productId: product.id,
             type,
             quantity: signedQuantity,
@@ -304,7 +304,7 @@ export default function OutflowScreen() {
               onChange={onChange}
               placeholder="Seleccionar fecha"
               error={errors.date?.message}
-              maxDate={format(new Date(), "yyyy-MM-dd")}
+              maxDate={businessToday()}
             />
           )}
         />
@@ -334,7 +334,7 @@ export default function OutflowScreen() {
                 ? "Guardar cambios"
                 : "Registrar salida"
           }
-          onPress={onSubmit}
+          onPress={() => void onSubmit()}
           disabled={isSubmitting}
         />
       </ScrollView>

@@ -1,12 +1,20 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { blendAverageCost, effectiveUnitCost, getProductThreshold, POSITIVE_MOVEMENT_TYPES, weightedAverageCost } from "@monaco/domain";
-import { getDb } from "./client";
+import { type DbClient, getDb } from "./client";
 import { CONFIG_KEYS, getConfig } from "./config";
 import { expenses, products, sales, warehouseMovements } from "./schema";
+import { linkedStock } from './sync/state';
 
-export async function calculateStock(productId: number): Promise<number> {
-  const [movRow] = await getDb()
+/**
+ * The `*In` functions run on the connection they receive, synchronously, so a
+ * write can compute stock and cost inside its own transaction.
+ */
+export function calculateStockIn(db: DbClient, productId: string): number {
+  const linked = linkedStock(db);
+  if (linked) return linked.get(productId) ?? 0;
+
+  const [movRow] = db
     .select({
       total: sql<number>`COALESCE(SUM(CASE
         WHEN ${warehouseMovements.type} IN (${sql.raw(POSITIVE_MOVEMENT_TYPES.map((type) => `'${type}'`).join(', '))}) THEN ${warehouseMovements.quantity}
@@ -19,19 +27,28 @@ export async function calculateStock(productId: number): Promise<number> {
         eq(warehouseMovements.productId, productId),
         eq(warehouseMovements.cancelled, false)
       )
-    );
+    )
+    .all();
 
-  const [saleRow] = await getDb()
+  const [saleRow] = db
     .select({
       total: sql<number>`COALESCE(SUM(${sales.quantity}), 0)`,
     })
     .from(sales)
-    .where(and(eq(sales.productId, productId), eq(sales.cancelled, false)));
+    .where(and(eq(sales.productId, productId), eq(sales.cancelled, false)))
+    .all();
 
   return (movRow?.total ?? 0) - (saleRow?.total ?? 0);
 }
 
-export async function calculateAllStocks(): Promise<Map<number, number>> {
+export async function calculateStock(productId: string): Promise<number> {
+  return calculateStockIn(getDb(), productId);
+}
+
+export async function calculateAllStocks(): Promise<Map<string, number>> {
+  const linked = linkedStock(getDb());
+  if (linked) return linked;
+
   const movRows = await getDb()
     .select({
       productId: warehouseMovements.productId,
@@ -53,7 +70,7 @@ export async function calculateAllStocks(): Promise<Map<number, number>> {
     .where(eq(sales.cancelled, false))
     .groupBy(sales.productId);
 
-  const stock = new Map<number, number>();
+  const stock = new Map<string, number>();
   for (const row of movRows) stock.set(row.productId, row.total);
   for (const row of saleRows) {
     stock.set(row.productId, (stock.get(row.productId) ?? 0) - row.total);
@@ -61,20 +78,30 @@ export async function calculateAllStocks(): Promise<Map<number, number>> {
   return stock;
 }
 
-export async function recalculateAverageCost(
-  productId: number,
+export function recalculateAverageCostIn(
+  db: DbClient,
+  productId: string,
   newQuantity: number,
   newCost: number
-): Promise<number> {
-  const currentStock = await calculateStock(productId);
+): number {
+  const currentStock = calculateStockIn(db, productId);
 
-  const [prod] = await getDb()
+  const [prod] = db
     .select({ averageCost: products.averageCost, costPrice: products.costPrice })
     .from(products)
-    .where(eq(products.id, productId));
+    .where(eq(products.id, productId))
+    .all();
 
   const currentAverageCost = prod ? effectiveUnitCost(prod) : 0;
   return blendAverageCost(currentStock, currentAverageCost, newQuantity, newCost);
+}
+
+export async function recalculateAverageCost(
+  productId: string,
+  newQuantity: number,
+  newCost: number
+): Promise<number> {
+  return recalculateAverageCostIn(getDb(), productId, newQuantity, newCost);
 }
 
 /**
@@ -82,10 +109,11 @@ export async function recalculateAverageCost(
  * entradas activas del producto. Retorna el nuevo averageCost, o el
  * costPrice del producto si no hay entradas.
  */
-export async function recalculateAverageCostFromScratch(
-  productId: number
-): Promise<number> {
-  const entries = await getDb()
+export function recalculateAverageCostFromScratchIn(
+  db: DbClient,
+  productId: string
+): number {
+  const entries = db
     .select({
       quantity: warehouseMovements.quantity,
       unitCostPrice: warehouseMovements.unitCostPrice,
@@ -98,19 +126,26 @@ export async function recalculateAverageCostFromScratch(
         eq(warehouseMovements.cancelled, false)
       )
     )
-    .orderBy(warehouseMovements.date);
+    .orderBy(warehouseMovements.date)
+    .all();
 
   if (entries.length === 0) {
-    const [prod] = await getDb()
+    const [prod] = db
       .select({ costPrice: products.costPrice })
       .from(products)
-      .where(eq(products.id, productId));
+      .where(eq(products.id, productId))
+      .all();
     return prod?.costPrice ?? 0;
   }
 
   return weightedAverageCost(entries);
 }
 
+export async function recalculateAverageCostFromScratch(
+  productId: string
+): Promise<number> {
+  return recalculateAverageCostFromScratchIn(getDb(), productId);
+}
 
 export interface DailySummary {
   cash: number;
@@ -146,7 +181,7 @@ export async function getDailySummary(date: string): Promise<DailySummary> {
 }
 
 export interface ProductDaySummary {
-  productId: number;
+  productId: string;
   productName: string;
   totalQuantity: number;
   totalRevenue: number;
@@ -290,7 +325,7 @@ export async function getDailyTotalsInRange(
 export type RankingSortBy = "quantity" | "profit";
 
 export interface ProductRanking {
-  productId: number;
+  productId: string;
   productName: string;
   totalQuantity: number;
   totalRevenue: number;
@@ -341,7 +376,7 @@ export async function getRangeRanking(
 }
 
 export interface LossRecord {
-  id: number;
+  id: string;
   /** Concepto del gasto o nombre del producto, según la categoría. */
   label: string;
   amount: number;
@@ -459,7 +494,7 @@ export async function getLossesBreakdown(
 }
 
 export async function getLastSaleDate(
-  productId: number
+  productId: string
 ): Promise<string | null> {
   const [row] = await getDb()
     .select({ lastDate: sql<string>`MAX(${sales.date})` })
@@ -468,7 +503,7 @@ export async function getLastSaleDate(
   return row?.lastDate ?? null;
 }
 
-export async function getLastSaleDates(): Promise<Map<number, string>> {
+export async function getLastSaleDates(): Promise<Map<string, string>> {
   const rows = await getDb()
     .select({
       productId: sales.productId,
@@ -478,7 +513,7 @@ export async function getLastSaleDates(): Promise<Map<number, string>> {
     .where(eq(sales.cancelled, false))
     .groupBy(sales.productId);
 
-  const map = new Map<number, string>();
+  const map = new Map<string, string>();
   for (const row of rows) {
     if (row.lastDate) map.set(row.productId, row.lastDate);
   }

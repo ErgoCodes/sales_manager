@@ -25,6 +25,7 @@ import {
   updateSale,
 } from "@/db/sales";
 import { Radius, Shadows } from "@/constants/theme";
+import { safeWrite } from "@/lib/safe-write";
 import { useAppColors } from "@/hooks/use-app-colors";
 
 function getBadgeStyle(paymentMethod: string, c: any) {
@@ -61,7 +62,7 @@ export default function SalesHistoryScreen() {
 
   const [snackbar, setSnackbar] = useState<{
     message: string;
-    saleId: number;
+    saleId: string;
   } | null>(null);
 
   const reload = () => setReloadToken((t) => t + 1);
@@ -112,11 +113,14 @@ export default function SalesHistoryScreen() {
       Alert.alert("Precio inválido", "Ingresa un precio válido.");
       return;
     }
-    await updateSale(editing.id, {
-      quantity,
-      appliedPrice,
-      paymentMethod: editPayment,
-    });
+    const result = await safeWrite(() =>
+      updateSale(editing.id, {
+        quantity,
+        appliedPrice,
+        paymentMethod: editPayment,
+      })
+    );
+    if (!result.ok) return;
     setEditing(null);
     reload();
   }
@@ -131,7 +135,8 @@ export default function SalesHistoryScreen() {
           text: "Anular",
           style: "destructive",
           onPress: async () => {
-            await cancelSale(sale.id);
+            const result = await safeWrite(() => cancelSale(sale.id), "No se pudo anular");
+            if (!result.ok) return;
             reload();
             setSnackbar({ message: "Venta anulada", saleId: sale.id });
           },
@@ -140,8 +145,8 @@ export default function SalesHistoryScreen() {
     );
   }
 
-  async function undoCancel(saleId: number) {
-    await restoreSale(saleId);
+  async function undoCancel(saleId: string) {
+    await safeWrite(() => restoreSale(saleId), "No se pudo restaurar");
     reload();
   }
 
@@ -149,8 +154,8 @@ export default function SalesHistoryScreen() {
   // el historial lista una fila por producto. Para no repetirlo en cada línea
   // de la misma sesión, marcamos como "ancla" solo la primera fila de cada
   // sessionId en el orden de la lista; únicamente ahí se muestra el vuelto.
-  const sessionAnchors = new Set<number>();
-  const seenSessions = new Set<number>();
+  const sessionAnchors = new Set<string>();
+  const seenSessions = new Set<string>();
   for (const s of salesList) {
     if (
       s.sessionId != null &&
@@ -169,7 +174,7 @@ export default function SalesHistoryScreen() {
         {
           text: "Restaurar",
           onPress: async () => {
-            await restoreSale(sale.id);
+            await safeWrite(() => restoreSale(sale.id), "No se pudo restaurar");
             reload();
           },
         },
@@ -229,7 +234,6 @@ export default function SalesHistoryScreen() {
           checked={showCancelled}
           onPress={() => setShowCancelled((v) => !v)}
           label="Mostrar anuladas"
-          activeColor="#0F766E"
         />
       </View>
 
@@ -320,10 +324,10 @@ export default function SalesHistoryScreen() {
                         borderRadius: Radius.full,
                         paddingHorizontal: 8,
                         paddingVertical: 2,
-                        backgroundColor: "#F3E8FF",
+                        backgroundColor: c.tintSoft,
                       }}
                     >
-                      <Text variant="caption" style={{ color: "#7E22CE" }}>
+                      <Text variant="caption" style={{ color: c.tint }}>
                         -{Math.round(item.discountPercent)}%
                       </Text>
                     </View>

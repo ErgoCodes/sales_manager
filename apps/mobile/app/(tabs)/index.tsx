@@ -13,6 +13,7 @@ import {
   getDailySummary,
   type DailySummary,
 } from "@/db/queries";
+import { businessToday } from "@/db/sync";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { formatCurrency } from "@monaco/domain";
 
@@ -60,7 +61,7 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      const today = format(new Date(), "yyyy-MM-dd");
+      const today = businessToday();
       (async () => {
         const [s, lsc] = await Promise.all([
           getDailySummary(today),
@@ -188,7 +189,7 @@ export default function HomeScreen() {
             label="Catálogo"
             onPress={() => router.push("/catalog")}
             accent={c.tint}
-            bg={c.tealSoft}
+            bg={c.tintSoft}
           />
         </View>
       </Animated.View>
@@ -198,9 +199,9 @@ export default function HomeScreen() {
         {lowStockCount > 0 ? (
           <Pressable
             onPress={() => router.push("/(tabs)/inventory")}
-            className="flex-row items-center gap-3 bg-semantic-danger-soft rounded-2xl p-3.5 active:opacity-85"
+            className="flex-row items-center gap-3 bg-danger-soft rounded-2xl p-3.5 active:opacity-85"
           >
-            <View className="w-10 h-10 rounded-xl bg-semantic-danger items-center justify-center">
+            <View className="w-10 h-10 rounded-xl bg-danger items-center justify-center">
               <IconSymbol
                 name="exclamationmark.triangle.fill"
                 size={20}
@@ -208,11 +209,11 @@ export default function HomeScreen() {
               />
             </View>
             <View className="flex-1">
-              <Text className="text-[16px] font-bold text-semantic-danger-dark">
+              <Text className="text-[16px] font-bold text-danger-dark">
                 Stock bajo en {lowStockCount} producto
                 {lowStockCount > 1 ? "s" : ""}
               </Text>
-              <Text className="text-[14px] text-semantic-danger-dark mt-0.5">
+              <Text className="text-[14px] text-danger-dark mt-0.5">
                 Toca para revisar el inventario
               </Text>
             </View>
@@ -220,7 +221,7 @@ export default function HomeScreen() {
           </Pressable>
         ) : (
           <View className="flex-row items-center gap-2.5 bg-surface rounded-2xl p-3.5 shadow-sm">
-            <View className="w-9 h-9 rounded-xl bg-semantic-cash-soft items-center justify-center">
+            <View className="w-9 h-9 rounded-xl bg-cash-soft items-center justify-center">
               <IconSymbol
                 name="checkmark.circle.fill"
                 size={20}

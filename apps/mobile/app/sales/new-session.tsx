@@ -8,6 +8,7 @@ import {
   SectionList,
   TextInput,
   View,
+  type TextInputInstance,
 } from "react-native";
 
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import { Snackbar } from "@/components/ui/snackbar";
 import { Text } from "@/components/ui/text";
 import { registerSalesSession, verifySessionStock } from "@/db/sales";
 import { Colors, Radius, Shadows } from "@/constants/theme";
+import { businessToday } from "@/db/sync";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { safeWrite } from "@/lib/safe-write";
 import { useCartStore } from "@/store";
@@ -50,7 +52,7 @@ export default function NewSessionScreen() {
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const quantityRef = useRef<TextInput>(null);
+  const quantityRef = useRef<TextInputInstance>(null);
 
   const discountPercentNum = discountPercent === "" ? 0 : Number(discountPercent);
 
@@ -241,6 +243,7 @@ export default function NewSessionScreen() {
           value={date}
           onChange={setDate}
           placeholder="Seleccionar fecha"
+          maxDate={businessToday()}
         />
 
         <ProductPicker
@@ -338,7 +341,6 @@ export default function NewSessionScreen() {
                 checked={discountExpanded}
                 onPress={() => setDiscountExpanded((v) => !v)}
                 label="Descuento"
-                activeColor="#9333EA"
               />
             ) : null}
 
@@ -574,10 +576,10 @@ export default function NewSessionScreen() {
                   paddingHorizontal: 8,
                   paddingVertical: 2,
                   marginRight: 8,
-                  backgroundColor: "#F3E8FF",
+                  backgroundColor: c.tintSoft,
                 }}
               >
-                <Text variant="caption" style={{ color: "#7E22CE" }}>
+                <Text variant="caption" style={{ color: c.tint }}>
                   -{Math.round(item.discountPercent)}%
                 </Text>
               </View>
