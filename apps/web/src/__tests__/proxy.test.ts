@@ -36,6 +36,17 @@ describe('proxy', () => {
     expect((await call('/logout', {}, 'POST')).status).toBe(200);
   });
 
+  it.each(['/icon.svg', '/apple-icon.png', '/manifest.webmanifest', '/sw.js', '/offline.html', '/offline.css', '/icons/icon-192.png'])(
+    'serves %s without a session',
+    async (path) => {
+      expect((await call(path)).status).toBe(200);
+    },
+  );
+
+  it.each(['/icons', '/icons/../tablero', '/icons/a/b.png', '/sw.js/x'])('keeps %s behind the session', async (path) => {
+    expect(location(await call(path))).toBe('/login');
+  });
+
   it('redirects to /login with no session cookies', async () => {
     const res = await call('/');
     expect(res.status).toBe(307);

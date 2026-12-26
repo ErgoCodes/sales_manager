@@ -7,6 +7,9 @@ import { refreshSession } from '@/lib/session/refresh-api';
 
 /** Reachable without a session. `/logout` must work even when the session is already gone. */
 const PUBLIC_PATHS = new Set(['/login', '/logout']);
+/** Static files the browser asks for on its own, before any login: icons and what installs the app. */
+const PUBLIC_FILES = new Set(['/icon.svg', '/apple-icon.png', '/manifest.webmanifest', '/sw.js', '/offline.html', '/offline.css']);
+const isPublic = (pathname: string) => PUBLIC_PATHS.has(pathname) || PUBLIC_FILES.has(pathname) || /^\/icons\/[\w-]+\.png$/.test(pathname);
 const CHANGE_PASSWORD_PATH = '/cambiar-contrasena';
 
 function withCsp(headers: Headers, csp: string): Headers {
@@ -36,7 +39,7 @@ export async function proxy(request: NextRequest) {
   let rotated: TokenSet | null = null;
   let mustChange = false;
 
-  if (!PUBLIC_PATHS.has(pathname)) {
+  if (!isPublic(pathname)) {
     const session = readSession(request.cookies);
     mustChange = session.mustChangePassword;
     if (!session.accessToken) {
