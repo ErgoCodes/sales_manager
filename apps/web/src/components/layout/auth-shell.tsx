@@ -1,4 +1,5 @@
-import { Boxes, ChartColumn, ShieldCheck, Store, type LucideIcon } from 'lucide-react';
+import { Boxes, ChartColumn, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { BrandMark } from './brand-mark';
 
 const HIGHLIGHTS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: ChartColumn, title: 'Tablero', text: 'Ventas, utilidad y mermas por punto y por moneda.' },
@@ -9,7 +10,7 @@ const HIGHLIGHTS: { icon: LucideIcon; title: string; text: string }[] = [
 function Logo({ className }: { className: string }) {
   return (
     <span aria-hidden className={`flex items-center justify-center rounded-xl ${className}`}>
-      <Store className="size-5" />
+      <BrandMark className="size-6" />
     </span>
   );
 }
