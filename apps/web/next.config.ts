@@ -33,7 +33,11 @@ const nextConfig: NextConfig = {
   // cacheComponents / partialPrefetching are off: a nonce-based CSP needs every page rendered per request,
   // and a prerendered static shell would ship scripts without the nonce (Next CSP guide).
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Browsers must always see the latest service worker.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+    ];
   },
 };
 
