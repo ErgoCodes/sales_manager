@@ -1,11 +1,12 @@
 'use client';
 
-import { Menu, PanelLeftClose, PanelLeftOpen, Store } from 'lucide-react';
+import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import type { NavItem } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
+import { BrandMark } from './brand-mark';
 import { NavLinks } from './nav-links';
 
 const ICON_BUTTON =
@@ -15,7 +16,7 @@ export function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2 rounded-md font-semibold tracking-tight whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <Store className="size-4" />
+        <BrandMark className="size-5" />
       </span>
       Sales Manager
     </Link>
