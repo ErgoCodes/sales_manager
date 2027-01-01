@@ -23,10 +23,10 @@
   },
   "devDependencies": {
     "@monaco/eslint-config": "workspace:*",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9.25.0",
     "fast-check": "^5.0.1",
     "typescript": "~5.9.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
